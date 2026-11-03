@@ -6,6 +6,8 @@ Place the sensor over your dough, choose a bread profile, and follow the rise fr
 
 Built for an ESP32 with a distance sensor and a temperature and humidity sensor. The dashboard runs on the monitor itself and opens in a browser on your home network.
 
+Instructables link: https://www.instructables.com/DIY-Smart-Bread-Proof-Monitor-With-ESP32/
+
 ## ✨ Features
 
 - Live dough rise, elapsed time, temperature, and humidity
