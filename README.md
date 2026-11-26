@@ -76,13 +76,17 @@ You don't need Arduino IDE to use the browser installer. If you'd rather build i
 ### Connect to Wi-Fi
 
 1. Open your phone or computer's **Wi-Fi settings** and join **ProofMonitor-Setup**. The password is **sourdough**.
-2. Open [http://192.168.4.1](http://192.168.4.1).
+2. Open [http://192.168.4.1](http://192.168.4.1). Sign in as **admin** with the device password printed in the USB serial monitor at **115200 baud**.
 3. Choose your home Wi-Fi network and enter its password.
 4. If you want phone alerts, copy the generated ntfy topic and subscribe to it in the ntfy app.
 5. Save, wait for the monitor to restart, and reconnect your phone or computer to your home network.
 6. Open **[http://proofmonitor.local](http://proofmonitor.local)**.
 
 If that address doesn't open, use the monitor's IP address from your router's connected-device list.
+
+The device generates and saves a unique dashboard password on its first boot with this firmware. Connect by USB and open the serial monitor at 115200 baud to retrieve it; reset the board if necessary to see the startup messages. The password survives restarts, firmware updates that preserve settings, and Reset Wi-Fi Setup. Keep it private. The dashboard and controls require sign-in, and Wi-Fi settings can only be saved in setup mode. Readings from `/data` also require authentication. Automated POST requests additionally need the current `X-Proof-Token` value from the authenticated page; it changes on restart.
+
+Sign-in uses HTTP Digest authentication. The dashboard still uses HTTP, so use it on a trusted home network and do not forward its port to the internet.
 
 ## Using the Monitor
 
@@ -116,7 +120,7 @@ status, stage, and selected profile to Home Assistant using MQTT discovery.
 3. Enter the broker's local IP address, port, and credentials, then save.
 4. After the monitor restarts, a **Bread Proof Monitor** device and its entities appear in Home Assistant.
 
-MQTT is optional and disabled until a broker address is saved. Clear the broker address to disable it again.
+MQTT is optional and disabled until a broker address is saved. Leaving the password blank retains it only when the broker address, port, and username stay the same. If saved credentials exist, enter the password again when changing any of those fields. Clear the broker address to disable MQTT and erase its saved username and password. MQTT transport remains unencrypted; use a dedicated account with limited broker permissions.
 
 ## Learning Your Dough
 

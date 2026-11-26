@@ -84,3 +84,9 @@ The serial monitor runs at 115200 baud and reports sensors, Wi-Fi connection det
 ## Publishing
 
 See [Publishing on GitHub](publishing.md) for the repository and GitHub Pages setup, release checks, and preparing future updates.
+
+## Security regression checks
+
+Run `python3 tools/test_security.py` with a C++ compiler and Node.js 18 or newer installed. Set `NODE` to a Node executable path if it is not on PATH. These checks execute the production authentication and MQTT configuration functions with host adapters, parse both browser scripts, and verify that POST requests carry the current request token. Also compile the firmware to check integration with the ESP32 libraries.
+
+When testing on hardware, retrieve the generated admin password from the USB serial monitor at 115200 baud. Verify that unauthenticated requests are challenged, authenticated POST requests without the page token fail, Wi-Fi saves outside setup mode fail, and changing the MQTT endpoint without re-entering a saved password fails without changing settings. Confirm that normal dashboard controls still work after sign-in.

@@ -455,6 +455,12 @@ select {
 )rawliteral";
 
 static const char kDashboardJs[] = R"rawliteral(
+function monitorFetch(path, options = {}) {
+  const headers = new Headers(options.headers || {});
+  if (options.method === 'POST') headers.set('X-Proof-Token', window.PROOF_MONITOR_TOKEN);
+  return fetch(path, { ...options, headers });
+}
+
 const BOOT = window.PROOF_MONITOR_BOOT || {};
 const PROFILE_LIST = window.PROOF_MONITOR_PRESETS || [];
 const PRESETS = {};
@@ -769,7 +775,7 @@ function rateOutcome(rating) {
   // A rating can adjust this recipe's learned target. Reload rather than just refetching
   // live data, so the profile picker (built once from the page's initial load) doesn't keep
   // showing a now-stale target if it's opened later without a manual page refresh.
-  fetch('/rate-outcome?rating=' + rating, { method: 'POST' })
+  monitorFetch('/rate-outcome?rating=' + rating, { method: 'POST' })
     .then(handleResponse)
     .then(() => { window.location.reload(); })
     .catch((error) => alert(error.message || 'Could not reach Proof Monitor.'));
@@ -778,7 +784,7 @@ function rateOutcome(rating) {
 function skipOutcome() {
   // Unlike a rating, skipping never touches a learned target, so a plain AJAX refresh is
   // enough here - no need for rateOutcome()'s full reload.
-  fetch('/skip-outcome', { method: 'POST' })
+  monitorFetch('/skip-outcome', { method: 'POST' })
     .then(handleResponse)
     .then(() => updateLiveData())
     .catch((error) => alert(error.message || 'Could not reach Proof Monitor.'));
@@ -796,7 +802,7 @@ function applyProfileTarget() {
   const stage = document.getElementById('stageSelect').value;
   const target = document.getElementById('targetInput').value;
 
-  fetch('/set-profile-target?profile=' + encodeURIComponent(profile) +
+  monitorFetch('/set-profile-target?profile=' + encodeURIComponent(profile) +
         '&stage=' + encodeURIComponent(stage) +
         '&target=' + encodeURIComponent(target), { method: 'POST' })
     .then(handleResponse)
@@ -810,7 +816,7 @@ function applyProfileTarget() {
 }
 
 function sendAction(path) {
-  fetch(path, { method: 'POST' })
+  monitorFetch(path, { method: 'POST' })
     .then(handleResponse)
     .then(() => {
       if (path === '/set-empty') {
@@ -845,7 +851,7 @@ function saveHomeAssistant() {
   data.append('mqttPort', document.getElementById('mqttPort').value || '1883');
   data.append('mqttUser', document.getElementById('mqttUser').value.trim());
   data.append('mqttPass', document.getElementById('mqttPass').value);
-  fetch('/save-home-assistant', {
+  monitorFetch('/save-home-assistant', {
     method: 'POST',
     headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
     body: data.toString()
@@ -901,7 +907,7 @@ function copyTopic() {
 }
 
 function updateLiveData() {
-  return fetch('/data')
+  return monitorFetch('/data')
     .then(handleResponse)
     .then((response) => response.json())
     .then((data) => applyLiveData(data))
@@ -1036,6 +1042,12 @@ a { color: inherit; }
 )rawliteral";
 
 static const char kSetupJs[] = R"rawliteral(
+function monitorFetch(path, options = {}) {
+  const headers = new Headers(options.headers || {});
+  if (options.method === 'POST') headers.set('X-Proof-Token', window.PROOF_MONITOR_TOKEN);
+  return fetch(path, { ...options, headers });
+}
+
 function handleResponse(response) {
   if (response.ok) return response;
   return response.text().then((text) => {
@@ -1105,7 +1117,7 @@ function saveConfig() {
   data.append('mqttUser', document.getElementById('mqttUser').value.trim());
   data.append('mqttPass', document.getElementById('mqttPass').value);
 
-  fetch('/save-config', {
+  monitorFetch('/save-config', {
     method: 'POST',
     headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
     body: data.toString()
@@ -1118,7 +1130,7 @@ function saveConfig() {
 }
 
 function sendAction(path) {
-  fetch(path, { method: 'POST' })
+  monitorFetch(path, { method: 'POST' })
     .then(handleResponse)
     .then(() => location.reload())
     .catch((error) => alert(error.message || 'Could not reach Proof Monitor.'));

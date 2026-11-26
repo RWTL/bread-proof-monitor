@@ -14,6 +14,33 @@ namespace {
 WebServer* gServer = nullptr;
 Preferences* gPrefs = nullptr;
 AppState* gState = nullptr;
+String gAdminPassword;
+String gRequestToken;
+
+String randomSecret() {
+  String secret;
+  for (int i = 0; i < 4; ++i) {
+    char part[9];
+    snprintf(part, sizeof(part), "%08lx", static_cast<unsigned long>(esp_random()));
+    secret += part;
+  }
+  return secret;
+}
+
+bool authorizeRequest() {
+  if (!gServer->authenticate("admin", gAdminPassword.c_str())) {
+    gServer->requestAuthentication(DIGEST_AUTH, "Proof Monitor");
+    return false;
+  }
+  // A random custom header prevents cross-site form submissions and requests.
+  if (gServer->method() == HTTP_POST && gServer->header("X-Proof-Token") != gRequestToken) {
+    gServer->send(403, "text/plain", "Reload Proof Monitor before making changes.");
+    return false;
+  }
+  gServer->sendHeader("Cache-Control", "no-store");
+  gServer->sendHeader("X-Frame-Options", "DENY");
+  return true;
+}
 
 const char* jsonBool(bool value) {
   return value ? "true" : "false";
@@ -433,7 +460,7 @@ String dashboardPage(const AppState& state) {
   html += R"rawliteral(">
       </label>
       <label>MQTT password
-        <input id="mqttPass" type="password" placeholder="Leave blank to keep existing password">
+        <input id="mqttPass" type="password" placeholder="Blank keeps password only for unchanged broker, port, and username">
       </label>
       <button onclick="saveHomeAssistant()">Save and Restart</button>
       <div class="hint">Clear the broker address to disable Home Assistant publishing.</div>
@@ -467,6 +494,7 @@ window.PROOF_MONITOR_PRESETS = )rawliteral";
 </script>
 <script>)rawliteral";
 
+  html += "window.PROOF_MONITOR_TOKEN = \"" + gRequestToken + "\";\n";
   html += kDashboardJs;
 
   html += R"rawliteral(</script>
@@ -542,7 +570,7 @@ String setupPage(const AppState& state) {
   html += R"rawliteral(">
     </label>
     <label>MQTT password
-      <input id="mqttPass" type="password" placeholder="Leave blank to keep existing password">
+      <input id="mqttPass" type="password" placeholder="Blank keeps password only for unchanged broker, port, and username">
     </label>
     <label>Phone alert topic</label>
     <div class="topic" id="topicText">)rawliteral";
@@ -570,6 +598,7 @@ String setupPage(const AppState& state) {
 </div>
 <script>)rawliteral";
 
+  html += "window.PROOF_MONITOR_TOKEN = \"" + gRequestToken + "\";\n";
   html += kSetupJs;
 
   html += R"rawliteral(</script>
@@ -592,20 +621,30 @@ void handleData() {
   gServer->send(200, "application/json", liveDataJson(*gState));
 }
 
+bool saveSubmittedHomeAssistantConfig() {
+  if (!saveHomeAssistantConfig(*gPrefs, *gState, gServer->arg("mqttHost"),
+                              static_cast<uint16_t>(gServer->arg("mqttPort").toInt()),
+                              gServer->arg("mqttUser"), gServer->arg("mqttPass"))) {
+    gServer->send(400, "text/plain", "Enter the MQTT password again when changing the broker address, port, or username. Clear the broker address to disable MQTT and erase its credentials.");
+    return false;
+  }
+  return true;
+}
+
 void handleSaveConfig() {
+  if (!gState->setupMode) {
+    gServer->send(403, "text/plain", "Wi-Fi settings can only be changed in setup mode.");
+    return;
+  }
+  if (!saveSubmittedHomeAssistantConfig()) return;
   saveWifiConfig(*gPrefs, *gState, gServer->arg("ssid"), gServer->arg("pass"));
-  saveHomeAssistantConfig(*gPrefs, *gState, gServer->arg("mqttHost"),
-                          static_cast<uint16_t>(gServer->arg("mqttPort").toInt()),
-                          gServer->arg("mqttUser"), gServer->arg("mqttPass"));
   ensureNtfyTopic(*gPrefs, *gState);
   gServer->send(200, "text/plain", "OK");
   scheduleRestart(*gState);
 }
 
 void handleSaveHomeAssistant() {
-  saveHomeAssistantConfig(*gPrefs, *gState, gServer->arg("mqttHost"),
-                          static_cast<uint16_t>(gServer->arg("mqttPort").toInt()),
-                          gServer->arg("mqttUser"), gServer->arg("mqttPass"));
+  if (!saveSubmittedHomeAssistantConfig()) return;
   gServer->send(200, "text/plain", "OK");
   scheduleRestart(*gState);
 }
@@ -841,25 +880,43 @@ void configureWebServer(WebServer& server, Preferences& prefs, AppState& state) 
   gPrefs = &prefs;
   gState = &state;
 
-  server.on("/", HTTP_GET, handleRoot);
-  server.on("/data", HTTP_GET, handleData);
-  server.on("/save-config", HTTP_POST, handleSaveConfig);
-  server.on("/new-ntfy-topic", HTTP_POST, handleNewNtfyTopic);
-  server.on("/save-home-assistant", HTTP_POST, handleSaveHomeAssistant);
-  server.on("/set-profile-target", HTTP_POST, handleSetProfileTarget);
-  server.on("/set-recipe-target", HTTP_POST, handleSetProfileTarget);
-  server.on("/set-empty", HTTP_POST, handleSetEmpty);
-  server.on("/set-start", HTTP_POST, handleSetStart);
-  server.on("/pause-proof", HTTP_POST, handlePauseProof);
-  server.on("/resume-proof", HTTP_POST, handleResumeProof);
-  server.on("/finish-proof", HTTP_POST, handleFinishProof);
-  server.on("/complete-event", HTTP_POST, handleCompleteEvent);
-  server.on("/rebaseline", HTTP_POST, handleRebaseline);
-  server.on("/rate-outcome", HTTP_POST, handleRateOutcome);
-  server.on("/skip-outcome", HTTP_POST, handleSkipOutcome);
-  server.on("/reset-learned-targets", HTTP_POST, handleResetLearnedTargets);
-  server.on("/reset-proof", HTTP_POST, handleResetProof);
-  server.on("/use-calibration-profile", HTTP_POST, handleUseCalibrationProfile);
-  server.on("/reset-setup", HTTP_POST, handleResetSetup);
-  server.on("/test-ntfy", HTTP_POST, handleTestNtfy);
+  gAdminPassword = prefs.getString("adminPass", "");
+  if (gAdminPassword.isEmpty()) {
+    gAdminPassword = randomSecret();
+    prefs.putString("adminPass", gAdminPassword);
+  }
+  gRequestToken = randomSecret();
+  Serial.println("Dashboard username: admin");
+  Serial.print("Dashboard password (keep private): ");
+  Serial.println(gAdminPassword);
+
+  const char* headers[] = {"X-Proof-Token"};
+  server.collectHeaders(headers, 1);
+  auto protectedRoute = [&server](const char* path, HTTPMethod method, void (*handler)()) {
+    server.on(path, method, [handler]() {
+      if (authorizeRequest()) handler();
+    });
+  };
+
+  protectedRoute("/", HTTP_GET, handleRoot);
+  protectedRoute("/data", HTTP_GET, handleData);
+  protectedRoute("/save-config", HTTP_POST, handleSaveConfig);
+  protectedRoute("/new-ntfy-topic", HTTP_POST, handleNewNtfyTopic);
+  protectedRoute("/save-home-assistant", HTTP_POST, handleSaveHomeAssistant);
+  protectedRoute("/set-profile-target", HTTP_POST, handleSetProfileTarget);
+  protectedRoute("/set-recipe-target", HTTP_POST, handleSetProfileTarget);
+  protectedRoute("/set-empty", HTTP_POST, handleSetEmpty);
+  protectedRoute("/set-start", HTTP_POST, handleSetStart);
+  protectedRoute("/pause-proof", HTTP_POST, handlePauseProof);
+  protectedRoute("/resume-proof", HTTP_POST, handleResumeProof);
+  protectedRoute("/finish-proof", HTTP_POST, handleFinishProof);
+  protectedRoute("/complete-event", HTTP_POST, handleCompleteEvent);
+  protectedRoute("/rebaseline", HTTP_POST, handleRebaseline);
+  protectedRoute("/rate-outcome", HTTP_POST, handleRateOutcome);
+  protectedRoute("/skip-outcome", HTTP_POST, handleSkipOutcome);
+  protectedRoute("/reset-learned-targets", HTTP_POST, handleResetLearnedTargets);
+  protectedRoute("/reset-proof", HTTP_POST, handleResetProof);
+  protectedRoute("/use-calibration-profile", HTTP_POST, handleUseCalibrationProfile);
+  protectedRoute("/reset-setup", HTTP_POST, handleResetSetup);
+  protectedRoute("/test-ntfy", HTTP_POST, handleTestNtfy);
 }

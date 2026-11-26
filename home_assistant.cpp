@@ -56,16 +56,26 @@ bool connectMqtt(const AppState& state) {
 }
 }  // namespace
 
-void saveHomeAssistantConfig(Preferences& prefs, AppState& state, const String& host,
+bool saveHomeAssistantConfig(Preferences& prefs, AppState& state, const String& host,
                              uint16_t port, const String& username, const String& password) {
+  const uint16_t effectivePort = port == 0 ? 1883 : port;
+  const bool identityChanged = host != state.mqttHost || effectivePort != state.mqttPort ||
+                               username != state.mqttUsername;
+  // Never forward a retained credential to a different endpoint or account.
+  // Reject before changing RAM or flash so failed saves are atomic.
+  if (!host.isEmpty() && identityChanged && password.isEmpty() && !state.mqttPassword.isEmpty()) {
+    return false;
+  }
   state.mqttHost = host;
-  state.mqttPort = port == 0 ? 1883 : port;
-  state.mqttUsername = username;
-  if (!password.isEmpty()) state.mqttPassword = password;
+  state.mqttPort = effectivePort;
+  state.mqttUsername = host.isEmpty() ? String("") : username;
+  if (host.isEmpty()) state.mqttPassword = "";
+  else if (!password.isEmpty()) state.mqttPassword = password;
   prefs.putString("mqttHost", state.mqttHost);
   prefs.putUShort("mqttPort", state.mqttPort);
   prefs.putString("mqttUser", state.mqttUsername);
   prefs.putString("mqttPass", state.mqttPassword);
+  return true;
 }
 
 void beginHomeAssistant(AppState& state) {
