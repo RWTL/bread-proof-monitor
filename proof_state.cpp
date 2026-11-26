@@ -127,7 +127,7 @@ float temperatureRiseScale(const AppState& state) {
 // nearest endpoint. The profile's editable/learned 75F target is retained as an offset, so the
 // shipped profile follows the table exactly while outcome feedback can still tune it locally.
 float sourdoughJourneyTargetRisePercent(const AppState& state) {
-  if (!state.shtReady || state.selectedStage != "Bulk") return state.targetRisePercent;
+  if (!state.hasTemperatureReading || !isfinite(state.temperatureF)) return NAN;
 
   constexpr float kTemperaturesF[] = {
       65.0f, 66.0f, 67.0f, 68.0f, 69.0f, 70.0f, 71.0f, 72.0f,
@@ -370,6 +370,26 @@ bool riseStalled(const AppState& state) {
   return (nextMilestone - state.peakProgressPercent) > kStallNearMilestonePercent;
 }
 
+bool proofTemperatureAvailable(const AppState& state) {
+  return state.shtReady && state.temperatureReadingValid && isfinite(state.temperatureF) &&
+         millis() - state.lastValidTemperatureAtMillis <= 15000;
+}
+
+bool proofTemperatureRequiredAndMissing(const AppState& state) {
+  return recipeUsesSourdoughJourneyTarget(state.selectedRecipe) && !proofTemperatureAvailable(state);
+}
+
+bool proofTargetUnavailable(const AppState& state) {
+  return recipeUsesSourdoughJourneyTarget(state.selectedRecipe) &&
+         (!state.hasTemperatureReading || !isfinite(state.temperatureF));
+}
+
+float sourdoughJourneyGuideTarget(const AppState& state) {
+  AppState reference = state;
+  reference.targetRisePercent = 50.0f;
+  return sourdoughJourneyTargetRisePercent(reference);
+}
+
 bool proofHasEmptyCalibration(const AppState& state) {
   return state.emptyDistanceMm > 0.0f;
 }
@@ -390,7 +410,7 @@ bool proofCanSetEmpty(const AppState& state) {
 }
 
 bool proofCanSetStart(const AppState& state) {
-  return proofHasEmptyCalibration(state) &&
+  return !proofTemperatureRequiredAndMissing(state) && proofHasEmptyCalibration(state) &&
          state.proofState != ProofState::Paused &&
          state.proofState != ProofState::Finished;
 }
@@ -523,6 +543,7 @@ String proofStateApiValue(ProofState state) {
 }
 
 String statusText(const AppState& state) {
+  if (state.recipeConfigured && !proofHasStartingHeight(state) && proofTemperatureRequiredAndMissing(state)) return "Temperature required - monitoring blocked";
   if (state.proofState == ProofState::Finished) return "Proof finished";
   if (state.proofState == ProofState::Paused) return "Paused";
 
@@ -586,6 +607,7 @@ String phoneAlertText(const AppState& state) {
 }
 
 String currentStepTitle(const AppState& state) {
+  if (state.recipeConfigured && !proofHasStartingHeight(state) && proofTemperatureRequiredAndMissing(state)) return "Restore temperature reading";
   if (!state.recipeConfigured) return "Choose Your Bake";
   if (state.awaitingFinalProofStart) return "Bulk proof complete";
   if (!proofHasEmptyCalibration(state)) return "Set empty setup";
@@ -599,6 +621,9 @@ String currentStepTitle(const AppState& state) {
 }
 
 String currentStepInstruction(const AppState& state) {
+  if (state.recipeConfigured && !proofHasStartingHeight(state) && proofTemperatureRequiredAndMissing(state)) {
+    return "Sourdough Journey Bulk requires a working temperature sensor and a current reading. Check the sensor before starting, or choose another bake.";
+  }
   // Checked before the "choose a bake" branch below: a just-finished proof clears
   // recipeConfigured so Current Step reads "Choose Your Bake" again, but the dough from
   // that finished proof may still need a physical next step (shape, refrigerate, bake). Show
@@ -703,6 +728,7 @@ String currentStepInstruction(const AppState& state) {
 }
 
 String upcomingStepText(const AppState& state) {
+  if (state.recipeConfigured && !proofHasStartingHeight(state) && proofTemperatureRequiredAndMissing(state)) return "Restore temperature before starting or choose another bake.";
   // recipeConfigured is checked first so a just-finished proof (which clears it) surfaces
   // "choose your bake" here as the real next step, alongside the Choose Your Bake button.
   // The Bulk-to-Final continuation keeps recipeConfigured true throughout, so it still falls
@@ -834,6 +860,7 @@ void rebaselineProof(AppState& state) {
 }
 
 void startProof(AppState& state) {
+  if (proofTemperatureRequiredAndMissing(state)) return;
   RecipePreset preset;
   const RecipePreset* presetPtr = loadSelectedPreset(state, preset) ? &preset : nullptr;
   primeEventStateForSelection(state, presetPtr);

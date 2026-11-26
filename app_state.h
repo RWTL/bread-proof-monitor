@@ -71,6 +71,9 @@ struct AppState {
   // get smeared across many seconds of EMA smoothing and accidentally outlast the confirm
   // window - see updateProofStateFromRise() in proof_state.cpp.
   float lastRawDistanceMm = 0.0f;
+  bool hasTemperatureReading = false;
+  bool temperatureReadingValid = false;
+  unsigned long lastValidTemperatureAtMillis = 0;
   float temperatureF = 0.0f;
   // A slow-moving copy of temperatureF (roughly an hour's time constant) used to scale targets,
   // fold triggers, and the segment time floor. The sensor reads air in a lidded container, which

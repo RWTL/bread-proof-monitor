@@ -13,6 +13,11 @@ struct ActiveFermentationEventStatus {
   FermentationEvent event = {};
 };
 
+bool proofTemperatureAvailable(const AppState& state);
+bool proofTemperatureRequiredAndMissing(const AppState& state);
+bool proofTargetUnavailable(const AppState& state);
+float sourdoughJourneyGuideTarget(const AppState& state);
+
 bool proofHasEmptyCalibration(const AppState& state);
 bool proofHasStartingHeight(const AppState& state);
 bool proofDistanceReadingStale(const AppState& state);

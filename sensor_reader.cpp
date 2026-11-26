@@ -100,7 +100,7 @@ void beginSensors(AppState& state) {
   // Long-range mode: at this rig's standoff (~130-240mm to the dough) the default profile
   // returned every single reading as RangeStatus 2 (Signal Fail, return too weak), which the
   // strict status check below correctly rejects. Long-range mode gets valid status-0 reads.
-  state.loxReady = gLox.begin(VL53L0X_I2C_ADDR, false, &Wire, Adafruit_VL53L0X::VL53L0X_SENSE_LONG_RANGE);
+  state.loxReady = gLox.begin(VL53L0X_I2C_ADDR, true, &Wire, Adafruit_VL53L0X::VL53L0X_SENSE_LONG_RANGE);
   state.shtReady = gSht31.begin(0x44);
 }
 
@@ -118,11 +118,15 @@ void readSensors(AppState& state) {
     }
   }
 
+  state.temperatureReadingValid = false;
   if (state.shtReady) {
     const float tempC = gSht31.readTemperature();
     const float humidity = gSht31.readHumidity();
 
-    if (!isnan(tempC)) {
+    state.temperatureReadingValid = isfinite(tempC);
+    if (state.temperatureReadingValid) {
+      state.hasTemperatureReading = true;
+      state.lastValidTemperatureAtMillis = millis();
       state.temperatureF = (tempC * 9.0f / 5.0f) + 32.0f;
       if (state.scalingTemperatureF <= 0.0f) {
         state.scalingTemperatureF = state.temperatureF;

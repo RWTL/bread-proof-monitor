@@ -37,11 +37,16 @@ String liveDataJson(const AppState& state) {
   json += "\"proofState\":\"" + proofStateApiValue(state.proofState) + "\",";
   json += "\"profile\":\"" + jsonEscape(state.selectedRecipe) + "\",";
   json += "\"stage\":\"" + jsonEscape(state.selectedStage) + "\",";
-  json += "\"target\":" + String(displayedTargetRisePercent(state), 0) + ",";
+  json += "\"target\":" + (proofTargetUnavailable(state) ? String("null") : String(displayedTargetRisePercent(state), 0)) + ",";
   json += "\"distance\":" + String(state.smoothedDistanceMm, 1) + ",";
   json += "\"currentHeight\":" + String(currentDoughHeightMm(state), 1) + ",";
   json += "\"startingHeight\":" + String(startingDoughHeightMm(state), 1) + ",";
-  json += "\"temperature\":" + String(state.temperatureF, 1) + ",";
+  json += "\"temperature\":" + (proofTemperatureAvailable(state) ? String(state.temperatureF, 1) : String("null")) + ",";
+  json += "\"temperatureAvailable\":" + String(jsonBool(proofTemperatureAvailable(state))) + ",";
+  json += "\"journeyGuideTarget\":" + (proofTemperatureAvailable(state) ? String(sourdoughJourneyGuideTarget(state), 2) : String("null")) + ",";
+  json += "\"temperatureWarning\":" + String(jsonBool(proofTemperatureRequiredAndMissing(state))) + ",";
+  json += "\"usingLastTemperature\":" + String(jsonBool(proofHasStartingHeight(state) && proofTemperatureRequiredAndMissing(state) && !proofTargetUnavailable(state))) + ",";
+  json += "\"targetUnavailable\":" + String(jsonBool(proofTargetUnavailable(state))) + ",";
   json += "\"humidity\":" + String(state.humidityPercent, 1) + ",";
   json += "\"elapsed\":\"" + jsonEscape(elapsedText(state)) + "\",";
   json += "\"phoneAlert\":\"" + phoneAlertText(state) + "\",";
@@ -170,8 +175,7 @@ String dashboardPage(const AppState& state) {
   if (state.recipeConfigured) {
     html += htmlEscape(state.selectedStage);
     html += " / Target ";
-    html += String(displayedTargetRisePercent(state), 0);
-    html += "%";
+    html += proofTargetUnavailable(state) ? String("unavailable (temperature required)") : String(displayedTargetRisePercent(state), 0) + "%";
   } else {
     html += "Choose your bake or adjust the target before you start.";
   }
@@ -224,9 +228,9 @@ String dashboardPage(const AppState& state) {
   html += R"rawliteral(</span>
         <strong id="targetValue">)rawliteral";
 
-  html += String(displayedTargetRisePercent(state), 0);
+  html += proofTargetUnavailable(state) ? String("Unavailable") : String(displayedTargetRisePercent(state), 0) + "%";
 
-  html += R"rawliteral(%</strong>
+  html += R"rawliteral(</strong>
       </div>
     </div>
 
@@ -306,6 +310,7 @@ String dashboardPage(const AppState& state) {
       </div>
     </div>
 
+    <div id="temperatureWarning" role="alert" class="action-feedback"></div>
     <details id="profileDetails" class="editor-details">
       <summary class="editor-summary">
         <div class="editor-summary-copy">
@@ -328,14 +333,15 @@ String dashboardPage(const AppState& state) {
             <option value="Final">Final rise</option>
           </select>
         </label>
-        <label>Target Rise (%)
-          <input id="targetInput" type="number" min="10" max="200" value=")rawliteral";
+        <label><span id="targetInputLabel">Target Rise (%)</span>
+          <input id="targetInput" oninput="updateJourneyTargetUi()" type="number" min="10" max="200" value=")rawliteral";
 
   html += String(state.targetRisePercent, 0);
 
   html += R"rawliteral(">
         </label>
-        <button onclick="applyProfileTarget()">Set This Bake</button>
+        <div id="journeyTargetHelp" class="small" role="status"></div>
+        <button id="setBakeButton" onclick="applyProfileTarget()">Set This Bake</button>
       </div>
     </details>
 
@@ -613,6 +619,12 @@ void handleNewNtfyTopic() {
 }
 
 void handleSetProfileTarget() {
+  const String requestedProfile = normalizeProfileName(gServer->hasArg("profile") ? gServer->arg("profile") :
+      (gServer->hasArg("recipe") ? gServer->arg("recipe") : gState->selectedRecipe));
+  if (recipeUsesSourdoughJourneyTarget(requestedProfile) && !proofTemperatureAvailable(*gState)) {
+    gServer->send(409, "text/plain", "Sourdough Journey Bulk requires a working temperature sensor and a current temperature reading. Check the sensor or choose another bake.");
+    return;
+  }
   const String previousProfile = gState->selectedRecipe;
   const String previousStage = gState->selectedStage;
 
@@ -684,6 +696,10 @@ void handleSetEmpty() {
 }
 
 void handleSetStart() {
+  if (proofTemperatureRequiredAndMissing(*gState)) {
+    gServer->send(409, "text/plain", "Restore the temperature reading before starting Sourdough Journey Bulk.");
+    return;
+  }
   if (!proofCanSetStart(*gState)) {
     const char* message = proofHasEmptyCalibration(*gState) ? "Proof is paused or finished." : "Set empty setup first.";
     gServer->send(409, "text/plain", message);

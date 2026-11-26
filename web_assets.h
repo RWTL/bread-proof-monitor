@@ -625,6 +625,23 @@ function populateProfiles(changeValue = true) {
   updatePresetTarget(changeValue);
 }
 
+let latestTemperatureData = null;
+
+function updateJourneyTargetUi() {
+  const journey = document.getElementById('profileSelect').value === 'Sourdough Journey Bulk';
+  const data = latestTemperatureData;
+  const available = !!(data && data.temperatureAvailable);
+  setText('targetInputLabel', journey ? 'Reference target at 75°F (%)' : 'Target Rise (%)');
+  document.getElementById('setBakeButton').disabled = journey && !available;
+  const warning = 'Sourdough Journey Bulk requires a working temperature sensor and a current reading. Check the sensor or choose another bake.';
+  setText('journeyTargetHelp', !journey ? '' : !available ? warning :
+    'Current calculated target: ' + Math.round(Math.min(200, Math.max(5, data.journeyGuideTarget + Number(document.getElementById('targetInput').value) - 50))) +
+    '%. Uses smoothed monitored temperature; confirm it represents the dough. Editing the reference shifts the full temperature table.');
+  setText('temperatureWarning', data && data.temperatureWarning ? (data.usingLastTemperature
+    ? 'Temperature reading failed. Monitoring continues using the last valid temperature. Check the temperature sensor.'
+    : warning + ' A valid reading is required before starting.') : '');
+}
+
 function updatePresetTarget(changeValue = true) {
   const category = document.getElementById('categorySelect').value;
   const profileName = document.getElementById('profileSelect').value;
@@ -643,6 +660,7 @@ function updatePresetTarget(changeValue = true) {
     const target = stageSelect.value === 'Final' ? preset.final : preset.bulk;
     document.getElementById('targetInput').value = target;
   }
+  updateJourneyTargetUi();
 }
 
 function updateRecipeLink(profileName) {
@@ -692,18 +710,20 @@ function recipeLinkCaptionFor(preset) {
 }
 
 function applyLiveData(data) {
+  latestTemperatureData = data;
+  updateJourneyTargetUi();
   currentProfile = data.profile || currentProfile;
   currentStage = data.stage || currentStage;
   setText('riseValue', data.rise + '%');
   setText('statusValue', data.status);
   setText('elapsedValue', data.elapsed);
-  setText('temperatureValue', data.temperature + ' \u00B0F');
+  setText('temperatureValue', data.temperatureAvailable ? data.temperature + ' \u00B0F' : 'Unavailable');
   setText('humidityValue', data.humidity + '%');
   setText('profileValue', data.showProfilePicker ? data.profile : data.profile + ' (' + data.stage + ')');
   setText('stageValue', data.stage);
   updateRecipeLink(data.profile);
   updateOpenRecipeLink(data.profile, data.needsDoughPrepLink);
-  setText('targetValue', data.target + '%');
+  setText('targetValue', data.targetUnavailable ? 'Unavailable' : data.target + '%');
   setText('distanceValue', data.distance + ' mm');
   setText('currentHeightValue', data.currentHeight + ' mm');
   setText('startingHeightValue', data.startingHeight + ' mm');
@@ -718,7 +738,7 @@ function applyLiveData(data) {
 
   const profileMeta = data.showProfilePicker
     ? 'Choose your bake or adjust the target before you start.'
-    : data.stage + ' / Target ' + data.target + '%';
+    : data.stage + (data.targetUnavailable ? ' / Temperature required' : ' / Target ' + data.target + '%');
   setText('proofMetaValue', profileMeta);
   setText('proofCardEyebrow', data.showProfilePicker ? 'Last Bake' : 'Current Proof');
   const targetBadge = document.getElementById('targetBadge');

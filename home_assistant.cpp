@@ -87,8 +87,8 @@ void updateHomeAssistant(AppState& state, bool forcePublish) {
   if (!forcePublish && millis() - state.lastHomeAssistantPublishMillis < kPublishIntervalMs) return;
 
   String json = "{\"rise\":" + String(displayRisePercent(state), 0) +
-                ",\"target\":" + String(displayedTargetRisePercent(state), 0) +
-                ",\"temperature\":" + String(state.temperatureF, 1) +
+                ",\"target\":" + (proofTargetUnavailable(state) ? String("null") : String(displayedTargetRisePercent(state), 0)) +
+                ",\"temperature\":" + (proofTemperatureAvailable(state) ? String(state.temperatureF, 1) : String("null")) +
                 ",\"humidity\":" + String(state.humidityPercent, 1) +
                 ",\"dough_height\":" + String(currentDoughHeightMm(state), 1) +
                 ",\"elapsed_seconds\":" + String(currentElapsedSeconds(state)) +
