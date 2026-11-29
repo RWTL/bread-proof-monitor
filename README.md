@@ -104,6 +104,13 @@ Some recipes finish with refrigerated rests or stages that aren't useful to trac
 
 The [usage guide](guides/usage.md) covers calibration, pauses, re-baselining, target confirmation, and starting another batch.
 
+**Estimated remaining** projects the current target from approximately the last 30 minutes
+of confirmed rise. It shows **Estimating…** until there is a full window with at least 2
+percentage points of rise, including at least 0.5 points in the last 10 minutes. Settling,
+fold reminders, pauses, unreliable readings, and restarts clear the history. The estimate
+updates with the target and never predicts readiness before the minimum proof time.
+It is a rolling estimate, since fermentation speed can change.
+
 ## 🔔 Phone Alerts
 
 Alerts use [ntfy](https://ntfy.sh/). Subscribe to the topic shown during setup to get fold reminders and Ready to Shape or Ready to Bake notifications.
@@ -112,13 +119,17 @@ The monitor generates a random topic for you. Treat that topic like a private li
 
 ## Home Assistant
 
-The monitor can publish its rise, target, temperature, humidity, dough height, elapsed time,
+The monitor can publish its rise, target, temperature, humidity, dough height, elapsed time, estimated remaining time,
 status, stage, and selected profile to Home Assistant using MQTT discovery.
 
 1. Set up the MQTT integration and a broker in Home Assistant.
 2. Open **Home Assistant** on the Proof Monitor dashboard.
 3. Enter the broker's local IP address, port, and credentials, then save.
 4. After the monitor restarts, a **Bread Proof Monitor** device and its entities appear in Home Assistant.
+
+The **Estimated Remaining** sensor uses `remaining_seconds` in the MQTT state payload:
+seconds when available, `null` while estimating (unknown in Home Assistant), and `0`
+when the monitor declares the target reached.
 
 MQTT is optional and disabled until a broker address is saved. Leaving the password blank retains it only when the broker address, port, and username stay the same. If saved credentials exist, enter the password again when changing any of those fields. Clear the broker address to disable MQTT and erase its saved username and password. MQTT transport remains unencrypted; use a dedicated account with limited broker permissions.
 

@@ -35,6 +35,7 @@ void publishAllDiscovery() {
   publishDiscovery("humidity", "Humidity", "%", "humidity", "measurement");
   publishDiscovery("dough_height", "Dough Height", "mm", "distance", "measurement");
   publishDiscovery("elapsed_seconds", "Elapsed", "s", "duration", "measurement");
+  publishDiscovery("remaining_seconds", "Estimated Remaining", "s", "duration", "measurement");
   publishDiscovery("status", "Status", "", "", "");
   publishDiscovery("stage", "Stage", "", "", "");
   publishDiscovery("profile", "Profile", "", "", "");
@@ -96,12 +97,14 @@ void updateHomeAssistant(AppState& state, bool forcePublish) {
   mqtt.loop();
   if (!forcePublish && millis() - state.lastHomeAssistantPublishMillis < kPublishIntervalMs) return;
 
+  const float remaining = estimatedRemainingSeconds(state);
   String json = "{\"rise\":" + String(displayRisePercent(state), 0) +
                 ",\"target\":" + (proofTargetUnavailable(state) ? String("null") : String(displayedTargetRisePercent(state), 0)) +
                 ",\"temperature\":" + (proofTemperatureAvailable(state) ? String(state.temperatureF, 1) : String("null")) +
                 ",\"humidity\":" + String(state.humidityPercent, 1) +
                 ",\"dough_height\":" + String(currentDoughHeightMm(state), 1) +
                 ",\"elapsed_seconds\":" + String(currentElapsedSeconds(state)) +
+                ",\"remaining_seconds\":" + (remaining < 0 ? String("null") : String(remaining, 0)) +
                 ",\"status\":\"" + jsonEscape(statusText(state)) +
                 "\",\"stage\":\"" + jsonEscape(state.selectedStage) +
                 "\",\"profile\":\"" + jsonEscape(state.selectedRecipe) + "\"}";

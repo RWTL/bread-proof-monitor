@@ -2,6 +2,7 @@
 
 #include <Arduino.h>
 #include <Preferences.h>
+#include "rise_estimator.h"
 
 constexpr uint8_t SDA_PIN = 22;
 constexpr uint8_t SCL_PIN = 21;
@@ -20,6 +21,7 @@ enum class ProofState : uint8_t {
 };
 
 struct AppState {
+  RiseEstimator riseEstimator;
   bool loxReady = false;
   bool shtReady = false;
   bool setupMode = false;

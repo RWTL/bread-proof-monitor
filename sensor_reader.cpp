@@ -138,6 +138,7 @@ void readSensors(AppState& state) {
   }
 
   updateProofStateFromRise(state);
+  updateRiseEstimate(state);
 }
 
 bool captureStableDistanceMm(AppState& state, float& distanceMm) {

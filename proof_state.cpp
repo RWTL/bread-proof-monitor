@@ -486,6 +486,44 @@ float displayRisePercent(const AppState& state) {
   return overallProgressPercent(state);
 }
 
+namespace {
+bool estimateInputsReady(const AppState& state) {
+  return state.proofState == ProofState::Running && !state.settlingActive &&
+         !state.pendingEventActive && !state.awaitingFinalProofStart &&
+         riseInputsReady(state) && !proofDistanceReadingStale(state) &&
+         !proofTargetUnavailable(state) && millis() > state.resumeIgnoreUntil;
+}
+}
+
+void updateRiseEstimate(AppState& state) {
+  if (!estimateInputsReady(state)) {
+    state.riseEstimator.reset();
+    return;
+  }
+  state.riseEstimator.record(millis(), overallProgressPercent(state));
+}
+
+float estimatedRemainingSeconds(const AppState& state) {
+  if (state.proofState == ProofState::TargetReached) return 0;
+  if (!estimateInputsReady(state)) return -1;
+  const float estimate = state.riseEstimator.remainingSeconds(
+      millis(), overallProgressPercent(state), displayedTargetRisePercent(state));
+  if (estimate < 0) return -1;
+  const unsigned long floor = requiredSegmentFloorSeconds(state);
+  const unsigned long elapsed = currentSegmentElapsedSeconds(state);
+  const float floorRemaining = elapsed < floor ? floor - elapsed : 0;
+  return estimate > floorRemaining ? estimate : floorRemaining;
+}
+
+String remainingTimeText(const AppState& state) {
+  const float seconds = estimatedRemainingSeconds(state);
+  if (seconds < 0) return "Estimating…";
+  if (seconds == 0) return "Target reached";
+  const unsigned long minutes = static_cast<unsigned long>(ceilf(seconds / 60.0f));
+  if (minutes < 60) return String("About ") + String(minutes) + " min";
+  return String("About ") + String(minutes / 60) + "h " + String(minutes % 60) + "m";
+}
+
 unsigned long currentElapsedSeconds(const AppState& state) {
   switch (state.proofState) {
     case ProofState::Running:
@@ -861,6 +899,7 @@ void rebaselineProof(AppState& state) {
 
 void startProof(AppState& state) {
   if (proofTemperatureRequiredAndMissing(state)) return;
+  state.riseEstimator.reset();
   RecipePreset preset;
   const RecipePreset* presetPtr = loadSelectedPreset(state, preset) ? &preset : nullptr;
   primeEventStateForSelection(state, presetPtr);
@@ -882,6 +921,7 @@ void startProof(AppState& state) {
 
 void pauseProof(AppState& state) {
   if (!proofCanPause(state)) return;
+  state.riseEstimator.reset();
 
   state.elapsedOffsetSeconds = currentElapsedSeconds(state);
   state.proofStartedAtMillis = 0;

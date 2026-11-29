@@ -77,6 +77,13 @@ Open [http://localhost:8765](http://localhost:8765). Web Serial requires HTTPS w
 
 ## Diagnostics
 
+Run the standalone rolling-rise estimate checks with a host C++ compiler:
+
+```bash
+c++ -std=c++11 -Wall -Wextra -pedantic tools/test_rise_estimator.cpp -o /tmp/test_rise_estimator
+/tmp/test_rise_estimator
+```
+
 The dashboard polls `/data` every 15 seconds. Along with visible fields, that endpoint includes segment baseline, completed-progress offset, and retained peak values for inspecting the rise calculations. Use the device's LAN IP for repeated scripted reads if `.local` resolution is unreliable.
 
 The serial monitor runs at 115200 baud and reports sensors, Wi-Fi connection details, proof state, and notification results. Keep device logs and flash dumps out of public releases: they may contain your Wi-Fi name or ntfy topic.

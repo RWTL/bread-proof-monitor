@@ -723,6 +723,7 @@ function applyLiveData(data) {
   setText('riseValue', data.rise + '%');
   setText('statusValue', data.status);
   setText('elapsedValue', data.elapsed);
+  setText('remainingValue', data.remainingTime);
   setText('temperatureValue', data.temperatureAvailable ? data.temperature + ' \u00B0F' : 'Unavailable');
   setText('humidityValue', data.humidity + '%');
   setText('profileValue', data.showProfilePicker ? data.profile : data.profile + ' (' + data.stage + ')');

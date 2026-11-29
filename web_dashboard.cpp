@@ -76,6 +76,9 @@ String liveDataJson(const AppState& state) {
   json += "\"targetUnavailable\":" + String(jsonBool(proofTargetUnavailable(state))) + ",";
   json += "\"humidity\":" + String(state.humidityPercent, 1) + ",";
   json += "\"elapsed\":\"" + jsonEscape(elapsedText(state)) + "\",";
+  const float remaining = estimatedRemainingSeconds(state);
+  json += "\"remainingSeconds\":" + (remaining < 0 ? String("null") : String(remaining, 0)) + ",";
+  json += "\"remainingTime\":\"" + jsonEscape(remainingTimeText(state)) + "\",";
   json += "\"phoneAlert\":\"" + phoneAlertText(state) + "\",";
   json += "\"homeAssistantConfigured\":" + String(jsonBool(!state.mqttHost.isEmpty())) + ",";
   json += "\"currentStep\":\"" + jsonEscape(currentStepTitle(state)) + "\",";
@@ -158,6 +161,14 @@ String dashboardPage(const AppState& state) {
           <span class="meta-value" id="elapsedValue">)rawliteral";
 
   html += htmlEscape(elapsedText(state));
+
+  html += R"rawliteral(</span>
+        </div>
+        <div class="meta-chip">
+          <span class="meta-label">Estimated remaining</span>
+          <span class="meta-value" id="remainingValue">)rawliteral";
+
+  html += htmlEscape(remainingTimeText(state));
 
   html += R"rawliteral(</span>
         </div>

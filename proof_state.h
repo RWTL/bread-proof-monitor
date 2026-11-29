@@ -54,6 +54,10 @@ bool riseStalled(const AppState& state);
 unsigned long currentElapsedSeconds(const AppState& state);
 unsigned long currentSegmentElapsedSeconds(const AppState& state);
 String elapsedText(const AppState& state);
+void updateRiseEstimate(AppState& state);
+// Negative when unavailable; zero once the monitor has declared the target reached.
+float estimatedRemainingSeconds(const AppState& state);
+String remainingTimeText(const AppState& state);
 
 String proofStateApiValue(ProofState state);
 String statusText(const AppState& state);
