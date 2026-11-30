@@ -11,18 +11,20 @@ The sketch folder must be named `bread_proof_monitor`, matching `bread_proof_mon
 1. Install the ESP32 board package by Espressif Systems.
 2. Choose **ESP32 Dev Module**.
 3. Choose **Huge APP (3MB No OTA/1MB SPIFFS)** under Partition Scheme. This is the layout used for the distributed firmware.
-4. Install **Adafruit VL53L0X**, **Adafruit SHT31 Library**, and **PubSubClient**, including their dependencies.
+4. Install **Adafruit VL53L0X**, **Adafruit SHT31 Library**, **PubSubClient**, **DallasTemperature**, and **OneWire**, including their dependencies.
 5. Open `bread_proof_monitor.ino`, compile, then upload.
 
 The current local build uses:
 
 | Component | Version |
 | --- | --- |
-| Arduino ESP32 core | 3.3.10 |
+| Arduino ESP32 core | 3.3.12 |
 | Adafruit VL53L0X | 1.2.5 |
 | Adafruit SHT31 Library | 2.2.2 |
 | Adafruit BusIO | 1.17.4 |
 | PubSubClient | 2.8 |
+| DallasTemperature | 4.0.5 |
+| OneWire | 2.3.8 |
 
 The firmware also uses WiFi, WebServer, ESPmDNS, Preferences, HTTPClient, and WiFiClientSecure from the ESP32 core. PubSubClient supplies the optional Home Assistant MQTT connection. Keep **GPIO22 = SDA** and **GPIO21 = SCL**.
 
@@ -97,3 +99,5 @@ See [Publishing on GitHub](publishing.md) for the repository and GitHub Pages se
 Run `python3 tools/test_dashboard_auth.py` with a C++ compiler installed. This executes the production authorization function and route registrations with host adapters. It checks every route with and without credentials, verifies that only settings changes challenge for admin authentication, and checks missing, stale, and valid request tokens. Also compile the firmware to check integration with the ESP32 libraries.
 
 When testing on hardware, open the dashboard in a private browser window. Verify that opening the page, polling `/data`, and using normal proof controls never prompt for credentials. Saving Wi-Fi or Home Assistant settings, generating an alert topic, and resetting Wi-Fi setup should challenge for admin credentials. Retrieve the generated password from the USB serial monitor at 115200 baud. POST requests without the page token must fail without an authentication prompt. Wi-Fi saves outside setup mode must still fail, and changing the MQTT endpoint without re-entering a saved password must fail without changing settings.
+
+Run `python3 tools/test_dough_probe.py` for probe source selection, conversion timing, disconnect/reconnect, invalid values, and source-switch regression checks. It executes the production sensor reader against host sensor adapters and parses the dashboard scripts. Set `NODE` to a working Node executable if needed. On hardware, verify readings against a reference thermometer and test unplugging/reconnecting the probe while monitoring.

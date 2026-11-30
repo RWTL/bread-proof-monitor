@@ -1,14 +1,45 @@
 #include "sensor_reader.h"
 
+#include <DallasTemperature.h>
+#include <OneWire.h>
 #include <Adafruit_SHT31.h>
 #include <Adafruit_VL53L0X.h>
 
 #include "proof_state.h"
 
 namespace {
+OneWire gProbeWire(DOUGH_PROBE_PIN);
+DallasTemperature gProbe(&gProbeWire);
+bool gProbeConversionPending = false;
+unsigned long gProbeRequestedAt = 0;
+
+void requestProbeConversion() {
+  // Re-discover after a disconnect so a probe can be attached without restarting.
+  gProbe.begin();
+  gProbe.setResolution(12);
+  gProbe.setWaitForConversion(false);
+  gProbe.requestTemperatures();
+  gProbeRequestedAt = millis();
+  gProbeConversionPending = true;
+}
+
+void readDoughProbe(AppState& state) {
+  state.doughProbeReadingValid = false;
+  if (!state.doughProbeEnabled) return;
+  if (!gProbeConversionPending) {
+    requestProbeConversion();
+    return;
+  }
+  if (millis() - gProbeRequestedAt < 750) return;
+  const float tempC = gProbe.getTempCByIndex(0);
+  // Reject disconnect/CRC errors, power-on 85C, and values outside proofing use.
+  state.doughProbeReadingValid = isfinite(tempC) && tempC >= -10.0f && tempC <= 60.0f;
+  if (state.doughProbeReadingValid) state.doughTemperatureF = tempC * 9.0f / 5.0f + 32.0f;
+  requestProbeConversion();
+}
+
 Adafruit_VL53L0X gLox;
 Adafruit_SHT31 gSht31 = Adafruit_SHT31();
-constexpr unsigned long kDistanceStaleAfterMs = 15000;
 // Per-tick blend for AppState::scalingTemperatureF. Ticks run every few seconds, so 1/1350 gives
 // a time constant of roughly 45-60 minutes: the dough's own temperature lags the air around it,
 // and a bulk that gains a few points an hour shouldn't have its targets chase every air wobble.
@@ -102,6 +133,7 @@ void beginSensors(AppState& state) {
   // strict status check below correctly rejects. Long-range mode gets valid status-0 reads.
   state.loxReady = gLox.begin(VL53L0X_I2C_ADDR, true, &Wire, Adafruit_VL53L0X::VL53L0X_SENSE_LONG_RANGE);
   state.shtReady = gSht31.begin(0x44);
+  if (state.doughProbeEnabled) requestProbeConversion();
 }
 
 void readSensors(AppState& state) {
@@ -118,23 +150,26 @@ void readSensors(AppState& state) {
     }
   }
 
-  state.temperatureReadingValid = false;
+  state.ambientTemperatureReadingValid = false;
   if (state.shtReady) {
     const float tempC = gSht31.readTemperature();
     const float humidity = gSht31.readHumidity();
-
-    state.temperatureReadingValid = isfinite(tempC);
-    if (state.temperatureReadingValid) {
-      state.hasTemperatureReading = true;
-      state.lastValidTemperatureAtMillis = millis();
-      state.temperatureF = (tempC * 9.0f / 5.0f) + 32.0f;
-      if (state.scalingTemperatureF <= 0.0f) {
-        state.scalingTemperatureF = state.temperatureF;
-      } else {
-        state.scalingTemperatureF += (state.temperatureF - state.scalingTemperatureF) * kScalingTempAlpha;
-      }
+    state.ambientTemperatureReadingValid = isfinite(tempC);
+    if (state.ambientTemperatureReadingValid) state.ambientTemperatureF = tempC * 9.0f / 5.0f + 32.0f;
+    if (isfinite(humidity)) state.humidityPercent = humidity;
+  }
+  readDoughProbe(state);
+  state.temperatureReadingValid = state.doughProbeEnabled
+      ? state.doughProbeReadingValid : state.ambientTemperatureReadingValid;
+  if (state.temperatureReadingValid) {
+    state.hasTemperatureReading = true;
+    state.lastValidTemperatureAtMillis = millis();
+    state.temperatureF = state.doughProbeEnabled ? state.doughTemperatureF : state.ambientTemperatureF;
+    if (state.doughProbeEnabled || state.scalingTemperatureF <= 0.0f) {
+      state.scalingTemperatureF = state.temperatureF;
+    } else {
+      state.scalingTemperatureF += (state.temperatureF - state.scalingTemperatureF) * kScalingTempAlpha;
     }
-    if (!isnan(humidity)) state.humidityPercent = humidity;
   }
 
   updateProofStateFromRise(state);
@@ -149,4 +184,18 @@ bool captureStableDistanceMm(AppState& state, float& distanceMm) {
   state.lastRawDistanceMm = distanceMm;
   state.lastValidDistanceAtMillis = millis();
   return true;
+}
+
+void setDoughProbeEnabled(AppState& state, bool enabled) {
+  if (state.doughProbeEnabled == enabled) return;
+  state.doughProbeEnabled = enabled;
+  // Never carry air estimates into dough mode, or dough readings into air mode.
+  state.hasTemperatureReading = false;
+  state.temperatureReadingValid = false;
+  state.doughProbeReadingValid = false;
+  state.temperatureF = 0.0f;
+  state.scalingTemperatureF = 0.0f;
+  state.lastValidTemperatureAtMillis = 0;
+  gProbeConversionPending = false;
+  if (enabled) requestProbeConversion();
 }

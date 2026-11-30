@@ -85,7 +85,7 @@ unsigned long requiredSegmentFloorSeconds(const AppState& state) {
                                               ? static_cast<unsigned long>(preset.referenceFloorMinutes) * 60UL
                                               : kDefaultReferenceFloorSeconds;
 
-  if (!state.shtReady) return referenceSeconds;
+  if (!state.hasTemperatureReading) return referenceSeconds;
 
   const float scale = powf(2.0f, (scalingTemperature(state) - kReferenceTempF) / kFermentationDoublingSpanF);
   if (scale <= 0.0f) return referenceSeconds;
@@ -111,7 +111,7 @@ constexpr float kMinTemperatureRiseScale = 1.0f;
 constexpr float kMaxTemperatureRiseScale = 2.5f;
 
 float temperatureRiseScale(const AppState& state) {
-  if (!state.shtReady) return 1.0f;
+  if (!state.hasTemperatureReading) return 1.0f;
   // Commercial-yeast recipes target a fixed rise ("until doubled") regardless of temperature -
   // only starter-leavened ones get this adjustment. See recipeUsesTemperatureScaledTarget().
   if (!recipeUsesTemperatureScaledTarget(state.selectedRecipe)) return 1.0f;
@@ -371,7 +371,7 @@ bool riseStalled(const AppState& state) {
 }
 
 bool proofTemperatureAvailable(const AppState& state) {
-  return state.shtReady && state.temperatureReadingValid && isfinite(state.temperatureF) &&
+  return state.temperatureReadingValid && isfinite(state.temperatureF) &&
          millis() - state.lastValidTemperatureAtMillis <= 15000;
 }
 
@@ -585,9 +585,9 @@ String statusText(const AppState& state) {
   if (state.proofState == ProofState::Finished) return "Proof finished";
   if (state.proofState == ProofState::Paused) return "Paused";
 
-  if (!state.loxReady && !state.shtReady) return "Sensors not found";
+  if (!state.loxReady && !state.shtReady && !state.doughProbeEnabled) return "Sensors not found";
   if (!state.loxReady) return "Distance sensor not found";
-  if (!state.shtReady) return "Temperature sensor not found";
+  if (!proofTemperatureAvailable(state)) return state.doughProbeEnabled ? "Dough probe unavailable" : "Temperature sensor not found";
   if (proofDistanceReadingStale(state)) {
     return state.pendingEventActive ? "Settling after fold" : "Distance reading unstable";
   }

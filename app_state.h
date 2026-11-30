@@ -6,6 +6,7 @@
 
 constexpr uint8_t SDA_PIN = 22;
 constexpr uint8_t SCL_PIN = 21;
+constexpr uint8_t DOUGH_PROBE_PIN = 4;
 
 constexpr char SETUP_AP_NAME[] = "ProofMonitor-Setup";
 constexpr char SETUP_AP_PASSWORD[] = "sourdough";
@@ -73,11 +74,17 @@ struct AppState {
   // get smeared across many seconds of EMA smoothing and accidentally outlast the confirm
   // window - see updateProofStateFromRise() in proof_state.cpp.
   float lastRawDistanceMm = 0.0f;
+  bool doughProbeEnabled = false;
+  bool doughProbeReadingValid = false;
+  bool ambientTemperatureReadingValid = false;
+  float doughTemperatureF = 0.0f;
+  float ambientTemperatureF = 0.0f;
   bool hasTemperatureReading = false;
   bool temperatureReadingValid = false;
   unsigned long lastValidTemperatureAtMillis = 0;
   float temperatureF = 0.0f;
-  // A slow-moving copy of temperatureF (roughly an hour's time constant) used to scale targets,
+  // With the probe enabled this follows measured dough temperature directly. Otherwise a
+  // slow-moving copy of temperatureF (roughly an hour's time constant) is used to scale targets,
   // fold triggers, and the segment time floor. The sensor reads air in a lidded container, which
   // swings much faster than the dough's own temperature, so scaling off the raw reading made the
   // goalposts chase small air changes - see sensor_reader.cpp.

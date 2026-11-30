@@ -70,6 +70,10 @@ String liveDataJson(const AppState& state) {
   json += "\"currentHeight\":" + String(currentDoughHeightMm(state), 1) + ",";
   json += "\"startingHeight\":" + String(startingDoughHeightMm(state), 1) + ",";
   json += "\"temperature\":" + (proofTemperatureAvailable(state) ? String(state.temperatureF, 1) : String("null")) + ",";
+  json += "\"doughProbeEnabled\":" + String(jsonBool(state.doughProbeEnabled)) + ",";
+  json += "\"doughProbeAvailable\":" + String(jsonBool(state.doughProbeEnabled && proofTemperatureAvailable(state))) + ",";
+  json += "\"ambientTemperature\":" + (state.ambientTemperatureReadingValid ? String(state.ambientTemperatureF, 1) : String("null")) + ",";
+  json += "\"doughTemperature\":" + (state.doughProbeEnabled && proofTemperatureAvailable(state) ? String(state.doughTemperatureF, 1) : String("null")) + ",";
   json += "\"temperatureAvailable\":" + String(jsonBool(proofTemperatureAvailable(state))) + ",";
   json += "\"journeyGuideTarget\":" + (proofTemperatureAvailable(state) ? String(sourdoughJourneyGuideTarget(state), 2) : String("null")) + ",";
   json += "\"temperatureWarning\":" + String(jsonBool(proofTemperatureRequiredAndMissing(state))) + ",";
@@ -174,10 +178,10 @@ String dashboardPage(const AppState& state) {
   html += R"rawliteral(</span>
         </div>
         <div class="meta-chip">
-          <span class="meta-label">Temperature</span>
+          <span class="meta-label" id="temperatureLabel">Profile temperature</span>
           <span class="meta-value" id="temperatureValue">)rawliteral";
 
-  html += String(state.temperatureF, 1);
+  html += proofTemperatureAvailable(state) ? String(state.temperatureF, 1) : String("Unavailable");
 
   html += R"rawliteral( &deg;F</span>
         </div>
@@ -350,6 +354,16 @@ String dashboardPage(const AppState& state) {
     </div>
 
     <div id="temperatureWarning" role="alert" class="action-feedback"></div>
+    <details>
+      <summary>Dough temperature probe</summary>
+      <label style="display:flex;align-items:center;gap:10px">
+        <input id="doughProbeEnabled" type="checkbox" style="width:auto" onchange="saveDoughProbe()">
+        Use dough probe for profiles
+      </label>
+      <div class="hint">Off uses air temperature. On uses the probe inserted in the dough. Your choice is saved automatically.</div>
+      <div id="doughProbeStatus" role="status" class="hint"></div>
+      <div id="ambientTemperatureValue" class="hint"></div>
+    </details>
     <details id="profileDetails" class="editor-details">
       <summary class="editor-summary">
         <div class="editor-summary-copy">
@@ -661,6 +675,18 @@ void handleSaveHomeAssistant() {
   scheduleRestart(*gState);
 }
 
+void handleSetDoughProbe() {
+  const String enabled = gServer->arg("enabled");
+  if (enabled != "true" && enabled != "false") {
+    gServer->send(400, "text/plain", "Choose whether to enable the dough probe.");
+    return;
+  }
+  setDoughProbeEnabled(*gState, enabled == "true");
+  readSensors(*gState);
+  persistState();
+  gServer->send(200, "text/plain", "OK");
+}
+
 void handleNewNtfyTopic() {
   gState->ntfyTopic = generateNtfyTopic();
   gPrefs->putString("ntfy", gState->ntfyTopic);
@@ -912,6 +938,7 @@ void configureWebServer(WebServer& server, Preferences& prefs, AppState& state) 
 
   registerRoute("/", HTTP_GET, handleRoot);
   registerRoute("/data", HTTP_GET, handleData);
+  registerRoute("/set-dough-probe", HTTP_POST, handleSetDoughProbe);
   registerRoute("/save-config", HTTP_POST, handleSaveConfig, true);
   registerRoute("/new-ntfy-topic", HTTP_POST, handleNewNtfyTopic, true);
   registerRoute("/save-home-assistant", HTTP_POST, handleSaveHomeAssistant, true);

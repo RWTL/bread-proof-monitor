@@ -151,6 +151,7 @@ String proofStateStorageValue(ProofState state) {
 }
 
 void loadAppState(Preferences& prefs, AppState& state) {
+  state.doughProbeEnabled = prefs.getBool("doughProbe", false);
   const String savedProofState = prefs.getString(kProofStateKey, "");
 
   if (savedProofState.length() == 0) {
@@ -228,6 +229,7 @@ void loadAppState(Preferences& prefs, AppState& state) {
 }
 
 void saveAppState(Preferences& prefs, const AppState& state) {
+  prefs.putBool("doughProbe", state.doughProbeEnabled);
   prefs.putFloat("empty", state.emptyDistanceMm);
   prefs.putFloat("start", state.startDistanceMm);
   prefs.putFloat("target", state.targetRisePercent);

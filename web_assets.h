@@ -642,7 +642,9 @@ function updateJourneyTargetUi() {
   const warning = 'Sourdough Journey Bulk requires a working temperature sensor and a current reading. Check the sensor or choose another bake.';
   setText('journeyTargetHelp', !journey ? '' : !available ? warning :
     'Current calculated target: ' + Math.round(Math.min(200, Math.max(5, data.journeyGuideTarget + Number(document.getElementById('targetInput').value) - 50))) +
-    '%. Uses smoothed monitored temperature; confirm it represents the dough. Editing the reference shifts the full temperature table.');
+    (data && data.doughProbeEnabled
+      ? '%. Uses measured dough temperature. Editing the reference shifts the full temperature table.'
+      : '%. Uses smoothed air temperature; confirm it represents the dough. Editing the reference shifts the full temperature table.'));
   setText('temperatureWarning', data && data.temperatureWarning ? (data.usingLastTemperature
     ? 'Temperature reading failed. Monitoring continues using the last valid temperature. Check the temperature sensor.'
     : warning + ' A valid reading is required before starting.') : '');
@@ -725,6 +727,15 @@ function applyLiveData(data) {
   setText('elapsedValue', data.elapsed);
   setText('remainingValue', data.remainingTime);
   setText('temperatureValue', data.temperatureAvailable ? data.temperature + ' \u00B0F' : 'Unavailable');
+  setText('temperatureLabel', data.doughProbeEnabled ? 'Dough temperature' : 'Air temperature');
+  const probeToggle = document.getElementById('doughProbeEnabled');
+  if (probeToggle && !probeToggle.disabled) probeToggle.checked = !!data.doughProbeEnabled;
+  setText('doughProbeStatus', data.doughProbeEnabled
+    ? (data.doughProbeAvailable ? 'Probe connected. Profiles use dough temperature.'
+      : 'Probe unavailable or warming up. Check the connection. Profiles will not switch to air temperature.')
+    : 'Probe off. Profiles use air temperature.');
+  setText('ambientTemperatureValue', data.ambientTemperature == null
+    ? 'Air temperature unavailable' : 'Air temperature: ' + data.ambientTemperature + ' \u00B0F');
   setText('humidityValue', data.humidity + '%');
   setText('profileValue', data.showProfilePicker ? data.profile : data.profile + ' (' + data.stage + ')');
   setText('stageValue', data.stage);
@@ -844,6 +855,24 @@ function sendAction(path) {
       return updateLiveData();
     })
     .catch((error) => alert(error.message || 'Could not reach Proof Monitor.'));
+}
+
+function saveDoughProbe() {
+  const toggle = document.getElementById('doughProbeEnabled');
+  const previous = !!(latestTemperatureData && latestTemperatureData.doughProbeEnabled);
+  toggle.disabled = true;
+  monitorFetch('/set-dough-probe', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: new URLSearchParams({ enabled: String(toggle.checked) }).toString()
+  }).then(handleResponse).then(() => {
+    toggle.disabled = false;
+    return updateLiveData();
+  }).catch((error) => {
+    toggle.disabled = false;
+    toggle.checked = previous;
+    alert(error.message || 'Could not save dough probe setting.');
+  });
 }
 
 function saveHomeAssistant() {

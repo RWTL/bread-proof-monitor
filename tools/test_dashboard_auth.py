@@ -51,7 +51,7 @@ int handled = 0;
 int main() {
   configure(server);
   const std::map<String, bool> expected = {
-    {"/", false}, {"/data", false}, {"/save-config", true},
+    {"/", false}, {"/data", false}, {"/set-dough-probe", false}, {"/save-config", true},
     {"/new-ntfy-topic", true}, {"/save-home-assistant", true},
     {"/set-profile-target", false}, {"/set-recipe-target", false},
     {"/set-empty", false}, {"/set-start", false}, {"/pause-proof", false},
