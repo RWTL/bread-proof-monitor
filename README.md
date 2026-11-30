@@ -32,6 +32,12 @@ This project is designed around these specific boards and sensor modules:
 - [HiLetgo SHT31-D Temperature and Humidity Sensor](https://amzn.to/4xLTMYm) (affiliate)
 - [VL53L0X Time-of-Flight Ranging Sensor](https://amzn.to/4xEbyg1) (affiliate)
 
+For the optional dough temperature probe, add:
+
+- [Adafruit Waterproof 1-Wire DS18B20 Temperature Probe, product 381 (DigiKey)](https://www.digikey.com/en/products/detail/adafruit-industries-llc/381/5875807)
+- A 4.7 kΩ resistor for the data-line pull-up (included with the Adafruit probe, according to [Adafruit’s product description](https://www.adafruit.com/product/381))
+- [Adafruit Food-Grade Heat Shrink, product 1020 — 3/8" diameter × 12" long](https://www.adafruit.com/product/1020), to cover the probe's cable jacket where it may contact dough; the probe is sold separately
+
 You'll also need:
 
 - A USB data cable and USB power supply
@@ -58,7 +64,9 @@ Mount the distance sensor securely above the dough with room for the tallest exp
 
 ### Optional dough temperature probe
 
-Use a food-contact-suitable DS18B20 probe (or a food-safe stainless sleeve). Connect its **VDD to 3.3V**, **GND to GND**, and **DQ/data to D4 (GPIO4)**, with a **4.7 kΩ resistor between data and 3.3V**. Check the supplier's pinout; wire colors vary. Use three-wire powered operation, not parasite power. The existing Rev A carrier has no dedicated probe connector; this is an external wiring addition, and its PCB files have not changed.
+Use a food-contact-suitable DS18B20 probe, or cover a compatible stainless-tipped probe's cable jacket with the [Adafruit food-grade heat shrink](https://www.adafruit.com/product/1020) listed above. Adafruit describes this tubing as FDA compliant for food contact and recommends leaving about 1 cm of the stainless tip exposed while shrinking the tubing to seal over the cap, keeping the PVC jacket out of contact with food.
+
+Connect the probe’s **VDD to 3.3V**, **GND to GND**, and **DQ/data to D4 (GPIO4)**, with a **4.7 kΩ resistor between data and 3.3V**. Check the supplier's pinout; wire colors vary. Use three-wire powered operation, not parasite power. The existing Rev A carrier has no dedicated probe connector; this is an external wiring addition, and its PCB files have not changed.
 
 Open **Dough temperature probe** on the dashboard and check **Use dough probe for profiles**. It defaults to off and remembers your choice across restarts. This is a normal monitoring control and does not prompt for admin credentials. With the probe off, profiles continue using smoothed air temperature. With it on, they use measured dough temperature directly; the dashboard also shows air temperature separately. Insert the probe toward the center of the dough and keep it out of the distance sensor's view.
 
