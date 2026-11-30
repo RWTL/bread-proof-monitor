@@ -27,14 +27,15 @@ String randomSecret() {
   return secret;
 }
 
-bool authorizeRequest() {
-  if (!gServer->authenticate("admin", gAdminPassword.c_str())) {
-    gServer->requestAuthentication(DIGEST_AUTH, "Proof Monitor");
-    return false;
-  }
+bool authorizeRequest(bool requiresAdmin) {
   // A random custom header prevents cross-site form submissions and requests.
   if (gServer->method() == HTTP_POST && gServer->header("X-Proof-Token") != gRequestToken) {
     gServer->send(403, "text/plain", "Reload Proof Monitor before making changes.");
+    return false;
+  }
+  // Only settings changes challenge for credentials; viewing and proof controls are public.
+  if (requiresAdmin && !gServer->authenticate("admin", gAdminPassword.c_str())) {
+    gServer->requestAuthentication(DIGEST_AUTH, "Proof Monitor");
     return false;
   }
   gServer->sendHeader("Cache-Control", "no-store");
@@ -897,37 +898,37 @@ void configureWebServer(WebServer& server, Preferences& prefs, AppState& state) 
     prefs.putString("adminPass", gAdminPassword);
   }
   gRequestToken = randomSecret();
-  Serial.println("Dashboard username: admin");
-  Serial.print("Dashboard password (keep private): ");
+  Serial.println("Admin settings username: admin");
+  Serial.print("Admin settings password (keep private): ");
   Serial.println(gAdminPassword);
 
   const char* headers[] = {"X-Proof-Token"};
   server.collectHeaders(headers, 1);
-  auto protectedRoute = [&server](const char* path, HTTPMethod method, void (*handler)()) {
-    server.on(path, method, [handler]() {
-      if (authorizeRequest()) handler();
+  auto registerRoute = [&server](const char* path, HTTPMethod method, void (*handler)(), bool requiresAdmin = false) {
+    server.on(path, method, [handler, requiresAdmin]() {
+      if (authorizeRequest(requiresAdmin)) handler();
     });
   };
 
-  protectedRoute("/", HTTP_GET, handleRoot);
-  protectedRoute("/data", HTTP_GET, handleData);
-  protectedRoute("/save-config", HTTP_POST, handleSaveConfig);
-  protectedRoute("/new-ntfy-topic", HTTP_POST, handleNewNtfyTopic);
-  protectedRoute("/save-home-assistant", HTTP_POST, handleSaveHomeAssistant);
-  protectedRoute("/set-profile-target", HTTP_POST, handleSetProfileTarget);
-  protectedRoute("/set-recipe-target", HTTP_POST, handleSetProfileTarget);
-  protectedRoute("/set-empty", HTTP_POST, handleSetEmpty);
-  protectedRoute("/set-start", HTTP_POST, handleSetStart);
-  protectedRoute("/pause-proof", HTTP_POST, handlePauseProof);
-  protectedRoute("/resume-proof", HTTP_POST, handleResumeProof);
-  protectedRoute("/finish-proof", HTTP_POST, handleFinishProof);
-  protectedRoute("/complete-event", HTTP_POST, handleCompleteEvent);
-  protectedRoute("/rebaseline", HTTP_POST, handleRebaseline);
-  protectedRoute("/rate-outcome", HTTP_POST, handleRateOutcome);
-  protectedRoute("/skip-outcome", HTTP_POST, handleSkipOutcome);
-  protectedRoute("/reset-learned-targets", HTTP_POST, handleResetLearnedTargets);
-  protectedRoute("/reset-proof", HTTP_POST, handleResetProof);
-  protectedRoute("/use-calibration-profile", HTTP_POST, handleUseCalibrationProfile);
-  protectedRoute("/reset-setup", HTTP_POST, handleResetSetup);
-  protectedRoute("/test-ntfy", HTTP_POST, handleTestNtfy);
+  registerRoute("/", HTTP_GET, handleRoot);
+  registerRoute("/data", HTTP_GET, handleData);
+  registerRoute("/save-config", HTTP_POST, handleSaveConfig, true);
+  registerRoute("/new-ntfy-topic", HTTP_POST, handleNewNtfyTopic, true);
+  registerRoute("/save-home-assistant", HTTP_POST, handleSaveHomeAssistant, true);
+  registerRoute("/set-profile-target", HTTP_POST, handleSetProfileTarget);
+  registerRoute("/set-recipe-target", HTTP_POST, handleSetProfileTarget);
+  registerRoute("/set-empty", HTTP_POST, handleSetEmpty);
+  registerRoute("/set-start", HTTP_POST, handleSetStart);
+  registerRoute("/pause-proof", HTTP_POST, handlePauseProof);
+  registerRoute("/resume-proof", HTTP_POST, handleResumeProof);
+  registerRoute("/finish-proof", HTTP_POST, handleFinishProof);
+  registerRoute("/complete-event", HTTP_POST, handleCompleteEvent);
+  registerRoute("/rebaseline", HTTP_POST, handleRebaseline);
+  registerRoute("/rate-outcome", HTTP_POST, handleRateOutcome);
+  registerRoute("/skip-outcome", HTTP_POST, handleSkipOutcome);
+  registerRoute("/reset-learned-targets", HTTP_POST, handleResetLearnedTargets);
+  registerRoute("/reset-proof", HTTP_POST, handleResetProof);
+  registerRoute("/use-calibration-profile", HTTP_POST, handleUseCalibrationProfile);
+  registerRoute("/reset-setup", HTTP_POST, handleResetSetup, true);
+  registerRoute("/test-ntfy", HTTP_POST, handleTestNtfy);
 }

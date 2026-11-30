@@ -76,7 +76,7 @@ You don't need Arduino IDE to use the browser installer. If you'd rather build i
 ### Connect to Wi-Fi
 
 1. Open your phone or computer's **Wi-Fi settings** and join **ProofMonitor-Setup**. The password is **sourdough**.
-2. Open [http://192.168.4.1](http://192.168.4.1). Sign in as **admin** with the device password printed in the USB serial monitor at **115200 baud**.
+2. Open [http://192.168.4.1](http://192.168.4.1). The page opens without signing in. Saving settings prompts for **admin** and the device password printed in the USB serial monitor at **115200 baud**.
 3. Choose your home Wi-Fi network and enter its password.
 4. If you want phone alerts, copy the generated ntfy topic and subscribe to it in the ntfy app.
 5. Save, wait for the monitor to restart, and reconnect your phone or computer to your home network.
@@ -84,7 +84,7 @@ You don't need Arduino IDE to use the browser installer. If you'd rather build i
 
 If that address doesn't open, use the monitor's IP address from your router's connected-device list.
 
-The device generates and saves a unique dashboard password on its first boot with this firmware. Connect by USB and open the serial monitor at 115200 baud to retrieve it; reset the board if necessary to see the startup messages. The password survives restarts, firmware updates that preserve settings, and Reset Wi-Fi Setup. Keep it private. The dashboard and controls require sign-in, and Wi-Fi settings can only be saved in setup mode. Readings from `/data` also require authentication. Automated POST requests additionally need the current `X-Proof-Token` value from the authenticated page; it changes on restart.
+The device generates and saves a unique dashboard password on its first boot with this firmware. Connect by USB and open the serial monitor at 115200 baud to retrieve it; reset the board if necessary to see the startup messages. The password survives restarts, firmware updates that preserve settings, and Reset Wi-Fi Setup. Keep it private. Opening the dashboard, reading `/data`, and using proof controls do not require sign-in. Only changing Wi-Fi settings, saving Home Assistant settings, generating an alert topic, or resetting Wi-Fi setup requires admin authentication. Wi-Fi settings can only be saved in setup mode. All POST requests also need the current `X-Proof-Token` value from the page; it changes on restart.
 
 Sign-in uses HTTP Digest authentication. The dashboard still uses HTTP, so use it on a trusted home network and do not forward its port to the internet.
 
