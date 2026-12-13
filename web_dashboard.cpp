@@ -293,6 +293,20 @@ String dashboardPage(const AppState& state) {
   html += htmlEscape(currentStepInstruction(state));
 
   html += R"rawliteral(</div>
+        <div class="event-action" id="chooseProfileWrap")rawliteral";
+
+  if (state.recipeConfigured) {
+    html += " style=\"display:none\"";
+  }
+
+  html += R"rawliteral(>
+          <button id="chooseProfileButton" onclick="openProfilePicker()">Choose Your Bake</button>
+        </div>
+        <div class="next-action" aria-live="polite">
+          <div class="eyebrow">Recommended next action</div>
+          <p id="nextActionPrompt">Checking the monitor…</p>
+          <button id="nextActionButton" type="button" hidden>Continue</button>
+        </div>
         <div class="event-action" id="openRecipeWrap")rawliteral";
 
   if (!(proofAwaitingDoughPrep(state) && hasSourceUrl)) {
@@ -324,15 +338,6 @@ String dashboardPage(const AppState& state) {
   html += htmlEscape(upcomingStep.length() > 0 ? upcomingStep : "No further proof steps.");
 
   html += R"rawliteral(</div>
-        <div class="event-action" id="chooseProfileWrap")rawliteral";
-
-  if (state.recipeConfigured) {
-    html += " style=\"display:none\"";
-  }
-
-  html += R"rawliteral(>
-          <button id="chooseProfileButton" onclick="openProfilePicker()">Choose Your Bake</button>
-        </div>
       </div>
     </div>
 
@@ -398,23 +403,41 @@ String dashboardPage(const AppState& state) {
       </div>
     </details>
 
-    <div class="actions">
+    <section class="control-group" aria-labelledby="setupHeading">
+      <h2 id="setupHeading">Container &amp; starting height</h2>
+      <div class="actions">
       <button id="setEmptyButton" class="secondary" onclick="sendAction('/set-empty')">Set Empty Setup</button>
       <button id="setStartButton" onclick="sendAction('/set-start')">Set Starting Dough Height</button>
+      </div>
+      <div class="action-feedback" id="setEmptyFeedback">Set this before measuring dough rise in a new setup.</div>
+      <div class="action-feedback" id="setStartFeedback"></div>
+    </section>
+
+    <section class="control-group" aria-labelledby="monitorHeading">
+      <h2 id="monitorHeading">Monitoring</h2>
+      <div class="actions">
       <button id="pauseButton" class="secondary" onclick="sendAction('/pause-proof')">Pause Monitoring</button>
       <button id="resumeButton" class="ghost" onclick="sendAction('/resume-proof')">Resume Monitoring</button>
       <button id="finishButton" onclick="sendAction('/finish-proof')">Finish Proof</button>
-      <button id="rebaselineButton" class="secondary" onclick="sendAction('/rebaseline')">Re-baseline After Lid Off</button>
-      <button onclick="sendAction('/test-ntfy')">Send Test Phone Alert</button>
-      <button class="danger" onclick="sendAction('/reset-proof')">Start New Proof</button>
-    </div>
-    <div class="action-feedback" id="setEmptyFeedback">Set this before measuring dough rise in a new setup.</div>
-    <div class="action-feedback" id="setStartFeedback"></div>
-    <div class="action-feedback">Pause Monitoring before lifting the lid for any reason. Use Re-baseline afterward if it wasn't a scripted fold step, so a shift on set-down isn't read as rise.</div>
-    <div class="action-feedback" id="rebaselineFeedback"></div>
+      </div>
+      <p class="hint">Pause before lifting the lid. Resume after replacing it, then complete the fold step or re-baseline after an unscheduled check.</p>
+    </section>
 
     <details>
-      <summary>Details</summary>
+      <summary>Adjust baseline after lid off</summary>
+      <p class="hint">For an unscheduled check or repositioning, resume monitoring and capture a new baseline here.</p>
+      <button id="rebaselineButton" class="secondary" onclick="sendAction('/rebaseline')">Re-baseline After Lid Off</button>
+      <div class="action-feedback" id="rebaselineFeedback"></div>
+    </details>
+
+    <details>
+      <summary>Start over</summary>
+      <p class="hint">Clear this proof's progress and return to choosing a bake.</p>
+      <button id="resetProofButton" class="danger" onclick="sendAction('/reset-proof')">Start New Proof</button>
+    </details>
+
+    <details>
+      <summary>Measurements &amp; sensor details</summary>
       <div class="rows">
         <div class="row"><span class="label">Distance</span><span class="value" id="distanceValue">)rawliteral";
 
@@ -447,7 +470,10 @@ String dashboardPage(const AppState& state) {
   html += htmlEscape(state.ntfyTopic);
 
   html += R"rawliteral(</div>
-      <button onclick="copyTopic()">Copy Alert Topic</button>
+      <div class="actions">
+        <button onclick="copyTopic()">Copy Alert Topic</button>
+        <button class="secondary" onclick="sendAction('/test-ntfy')">Send Test Phone Alert</button>
+      </div>
       <div class="hint" id="copyNote">
         Install the <strong>ntfy</strong> app, then subscribe to the topic above.<br>
         You can also open <a href=")rawliteral";

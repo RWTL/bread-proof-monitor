@@ -16,6 +16,12 @@ static const char kDashboardCss[] = R"rawliteral(
 }
 
 * { box-sizing: border-box; }
+[hidden] { display: none !important; }
+.control-group { margin-top: 18px; padding: 16px 18px; border: 1px solid var(--line); border-radius: 22px; background: var(--panel-strong); }
+.control-group h2 { font-size: 17px; margin: 0 0 12px; }
+.next-action { margin-top: 16px; padding: 16px; border-radius: 16px; background: var(--accent-soft); }
+.next-action p { margin: 8px 0 12px; }
+button.recommended { outline: 3px solid var(--accent); outline-offset: 3px; }
 
 body {
   margin: 0;
@@ -717,6 +723,51 @@ function recipeLinkCaptionFor(preset) {
   return 'Follow the recipe for mixing and shaping. Use this monitor for the proofing stage.';
 }
 
+function updateNextAction(data) {
+  const button = document.getElementById('nextActionButton');
+  if (!button) return;
+  document.querySelectorAll('button.recommended').forEach((item) => item.classList.remove('recommended'));
+  let action = null;
+  let prompt = 'Keep the lid in place while the dough rises. Pause monitoring before lifting it.';
+  if (data.showProfilePicker) {
+    action = 'chooseProfileButton';
+    prompt = 'Start by choosing the bake and proof stage you want to monitor.';
+  } else if (data.proofState === 'finished') {
+    action = 'resetProofButton';
+    prompt = 'This proof is finished. When you are ready for another bake, start a new proof.';
+  } else if (data.canResume) {
+    action = 'resumeButton';
+    prompt = 'Replace the lid in its normal position, then resume monitoring.';
+  } else if (data.distanceReadingStale) {
+    prompt = 'Check the sensor and lid position, then wait for a live distance reading.';
+  } else if (!data.hasEmptySetup) {
+    if (data.canSetEmpty) action = 'setEmptyButton';
+    prompt = action ? 'With the container empty and the lid in place, save the empty setup.' : 'Wait for a live distance reading before saving the empty setup.';
+  } else if (!(data.startingHeight > 0)) {
+    if (data.canSetStart) action = 'setStartButton';
+    prompt = data.temperatureWarning ? 'Check the temperature sensor before starting this proof.'
+      : action ? 'Add your prepared dough and replace the lid, then set its starting height.'
+      : 'Wait for a live distance reading before setting the starting height.';
+  } else if (data.canCompleteStep) {
+    action = 'completeStepButton';
+    prompt = 'Pause before lifting the lid for this step. After following the instructions and resuming, select Complete Step.';
+  } else if (data.proofState === 'target-reached' && data.canFinish) {
+    action = 'finishButton';
+    prompt = 'The target has been reached. Check the dough and select Finish Proof when ready.';
+  } else if (data.settlingActive) {
+    prompt = 'Leave the lid in place while the baseline settles. Monitoring continues automatically.';
+  }
+  const target = action && document.getElementById(action);
+  button.hidden = !target || target.disabled;
+  button.onclick = null;
+  if (target && !target.disabled) {
+    button.textContent = target.textContent;
+    button.onclick = () => target.click();
+    target.classList.add('recommended');
+  }
+  setText('nextActionPrompt', prompt);
+}
+
 function applyLiveData(data) {
   latestTemperatureData = data;
   updateJourneyTargetUi();
@@ -771,6 +822,7 @@ function applyLiveData(data) {
   toggleButton('finishButton', data.canFinish);
   toggleButton('rebaselineButton', data.canRebaseline);
   updateRebaselineUi();
+  updateNextAction(data);
 
   const outcomeCard = document.getElementById('outcomeCard');
   if (outcomeCard) {
