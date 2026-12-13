@@ -143,6 +143,12 @@ status, stage, and selected profile to Home Assistant using MQTT discovery.
 3. Enter the broker's local IP address, port, and credentials, then save.
 4. After the monitor restarts, a **Bread Proof Monitor** device and its entities appear in Home Assistant.
 
+The **Baseline Height** sensor publishes the active segment's baseline in millimeters as
+`baseline_height` in the MQTT state payload, updated every 15 seconds. It follows the
+initial settling adjustment, completed folds, and manual re-baselining. During settling,
+it shows the provisional baseline until the settled reading replaces it. Without a valid
+baseline it publishes `null` (unknown in Home Assistant).
+
 The **Estimated Remaining** sensor uses `remaining_seconds` in the MQTT state payload:
 seconds when available, `null` while estimating (unknown in Home Assistant), and `0`
 when the monitor declares the target reached.

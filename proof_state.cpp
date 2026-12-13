@@ -465,6 +465,13 @@ float startingDoughHeightMm(const AppState& state) {
   return state.emptyDistanceMm - state.startDistanceMm;
 }
 
+float baselineDoughHeightMm(const AppState& state) {
+  const float baselineDistanceMm = state.segmentBaselineDistanceMm > 0.0f
+                                       ? state.segmentBaselineDistanceMm
+                                       : state.startDistanceMm;
+  return doughHeightFromDistanceMm(state, baselineDistanceMm);
+}
+
 float liveRisePercent(const AppState& state) {
   const float startHeight = startingDoughHeightMm(state);
   const float currentHeight = currentDoughHeightMm(state);

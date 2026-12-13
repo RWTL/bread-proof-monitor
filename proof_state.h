@@ -39,6 +39,7 @@ float displayedTargetRisePercent(const AppState& state);
 
 float currentDoughHeightMm(const AppState& state);
 float startingDoughHeightMm(const AppState& state);
+float baselineDoughHeightMm(const AppState& state);
 float liveRisePercent(const AppState& state);
 float overallProgressPercent(const AppState& state);
 float displayRisePercent(const AppState& state);

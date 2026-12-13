@@ -34,6 +34,7 @@ void publishAllDiscovery() {
   publishDiscovery("temperature", "Temperature", "°F", "temperature", "measurement");
   publishDiscovery("humidity", "Humidity", "%", "humidity", "measurement");
   publishDiscovery("dough_height", "Dough Height", "mm", "distance", "measurement");
+  publishDiscovery("baseline_height", "Baseline Height", "mm", "distance", "measurement");
   publishDiscovery("elapsed_seconds", "Elapsed", "s", "duration", "measurement");
   publishDiscovery("remaining_seconds", "Estimated Remaining", "s", "duration", "measurement");
   publishDiscovery("status", "Status", "", "", "");
@@ -98,11 +99,13 @@ void updateHomeAssistant(AppState& state, bool forcePublish) {
   if (!forcePublish && millis() - state.lastHomeAssistantPublishMillis < kPublishIntervalMs) return;
 
   const float remaining = estimatedRemainingSeconds(state);
+  const float baselineHeight = baselineDoughHeightMm(state);
   String json = "{\"rise\":" + String(displayRisePercent(state), 0) +
                 ",\"target\":" + (proofTargetUnavailable(state) ? String("null") : String(displayedTargetRisePercent(state), 0)) +
                 ",\"temperature\":" + (proofTemperatureAvailable(state) ? String(state.temperatureF, 1) : String("null")) +
                 ",\"humidity\":" + String(state.humidityPercent, 1) +
                 ",\"dough_height\":" + String(currentDoughHeightMm(state), 1) +
+                ",\"baseline_height\":" + (baselineHeight > 0.0f ? String(baselineHeight, 1) : String("null")) +
                 ",\"elapsed_seconds\":" + String(currentElapsedSeconds(state)) +
                 ",\"remaining_seconds\":" + (remaining < 0 ? String("null") : String(remaining, 0)) +
                 ",\"status\":\"" + jsonEscape(statusText(state)) +
