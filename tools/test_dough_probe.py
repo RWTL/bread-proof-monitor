@@ -28,11 +28,13 @@ void delay(unsigned long ms) { now += ms; }
 constexpr uint8_t DOUGH_PROBE_PIN = 4;
 float probeC = 26.0f, airC = 20.0f;
 int requests = 0;
+using DeviceAddress = uint8_t[8];
 class OneWire { public: OneWire(uint8_t) {} };
 class DallasTemperature {
 public:
   DallasTemperature(OneWire*) {}
   void begin() {}
+  bool getAddress(uint8_t* address, int) { address[0] = 0x28; return true; }
   void setResolution(int) {}
   void setWaitForConversion(bool wait) { assert(!wait); }
   void requestTemperatures() { ++requests; }

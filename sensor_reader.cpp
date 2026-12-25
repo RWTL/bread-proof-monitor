@@ -127,6 +127,12 @@ bool readMedianDistanceMm(float& distanceMm) {
 }
 }  // namespace
 
+bool doughProbeConnected() {
+  gProbe.begin();
+  DeviceAddress address;
+  return gProbe.getAddress(address, 0) && address[0] == 0x28;
+}
+
 void beginSensors(AppState& state) {
   // Long-range mode: at this rig's standoff (~130-240mm to the dough) the default profile
   // returned every single reading as RangeStatus 2 (Signal Fail, return too weak), which the

@@ -57,6 +57,7 @@ void setup() {
 
   Serial.println(appState.loxReady ? "VL53L0X found" : "VL53L0X NOT found");
   Serial.println(appState.shtReady ? "SHT31 found" : "SHT31 NOT found");
+  Serial.println(doughProbeConnected() ? "DS18B20 found" : "DS18B20 NOT found");
 
   readSensors(appState);
 
