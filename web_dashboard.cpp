@@ -293,7 +293,7 @@ String dashboardPage(const AppState& state) {
   html += htmlEscape(currentStepInstruction(state));
 
   html += R"rawliteral(</div>
-        <div class="event-action" id="chooseProfileWrap")rawliteral";
+        <div class="event-action" id="chooseProfileWrap" hidden)rawliteral";
 
   if (state.recipeConfigured) {
     html += " style=\"display:none\"";
@@ -307,7 +307,7 @@ String dashboardPage(const AppState& state) {
           <p id="nextActionPrompt">Checking the monitor…</p>
           <button id="nextActionButton" type="button" hidden>Continue</button>
         </div>
-        <div class="event-action" id="openRecipeWrap")rawliteral";
+        <div class="event-action" id="openRecipeWrap" hidden)rawliteral";
 
   if (!(proofAwaitingDoughPrep(state) && hasSourceUrl)) {
     html += " style=\"display:none\"";
@@ -320,7 +320,7 @@ String dashboardPage(const AppState& state) {
 
   html += R"rawliteral(" target="_blank" rel="noopener">Open Recipe or Guide &#8599;</a>
         </div>
-        <div class="event-action" id="completeStepWrap")rawliteral";
+        <div class="event-action" id="completeStepWrap" hidden)rawliteral";
 
   if (!proofCanCompleteEvent(state)) {
     html += " style=\"display:none\"";
