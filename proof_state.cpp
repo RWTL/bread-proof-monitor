@@ -825,11 +825,10 @@ ActiveFermentationEventStatus currentFermentationEvent(const AppState& state) {
   return status;
 }
 
-void clearActiveProofRunForStage(AppState& state, bool clearEmptyCalibration) {
+void clearActiveProofRunForStage(AppState& state) {
   clearActiveProofRun(state);
-  if (clearEmptyCalibration) {
-    state.emptyDistanceMm = 0.0f;
-  }
+  // Keep the saved container calibration available for review and reuse.
+  // A different container must be captured explicitly with Set Empty Setup.
 }
 
 bool stageChangeNeedsEmptyReset(const String& previousProfile,
@@ -1010,13 +1009,13 @@ void finishProof(AppState& state) {
 
   state.selectedStage = "Final";
   state.targetRisePercent = adjustedTarget(preset.name, "Final", preset.final);
-  clearActiveProofRunForStage(state, profileRequiresStageSetupReset(state.selectedRecipe));
+  clearActiveProofRunForStage(state);
   primeEventStateForSelection(state, &preset);
   state.awaitingFinalProofStart = true;
 }
 
 void startNewProof(AppState& state) {
-  clearActiveProofRunForStage(state, false);
+  clearActiveProofRunForStage(state);
   resetFermentationEventState(state);
   state.awaitingFinalProofStart = false;
   // Back to "no proof selected" so Choose Your Bake is the prominent next step, even

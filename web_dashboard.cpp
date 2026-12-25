@@ -93,6 +93,7 @@ String liveDataJson(const AppState& state) {
   json += "\"showProfilePicker\":" + String(jsonBool(!state.recipeConfigured)) + ",";
   json += "\"needsDoughPrepLink\":" + String(jsonBool(proofAwaitingDoughPrep(state))) + ",";
   json += "\"canCompleteStep\":" + String(jsonBool(proofCanCompleteEvent(state))) + ",";
+  json += "\"emptyDistance\":" + String(state.emptyDistanceMm, 1) + ",";
   json += "\"hasEmptySetup\":" + String(jsonBool(proofHasEmptyCalibration(state))) + ",";
   json += "\"distanceReadingStale\":" + String(jsonBool(proofDistanceReadingStale(state))) + ",";
   json += "\"canSetEmpty\":" + String(jsonBool(proofCanSetEmpty(state) && canSetDistance)) + ",";
@@ -405,7 +406,9 @@ String dashboardPage(const AppState& state) {
 
     <section class="control-group" aria-labelledby="setupHeading">
       <h2 id="setupHeading">Container &amp; starting height</h2>
+      <div class="hint" id="emptySetpointValue" role="status"></div>
       <div class="actions">
+      <button id="keepEmptyButton" class="secondary" hidden onclick="keepEmptySetpoint()">Keep Current Setpoint</button>
       <button id="setEmptyButton" class="secondary" onclick="sendAction('/set-empty')">Set Empty Setup</button>
       <button id="setStartButton" onclick="sendAction('/set-start')">Set Starting Dough Height</button>
       </div>
@@ -753,7 +756,7 @@ void handleSetProfileTarget() {
   gState->targetNotified = false;
   gState->awaitingFinalProofStart = false;
   if (stageChangeNeedsEmptyReset(previousProfile, previousStage, gState->selectedRecipe, gState->selectedStage)) {
-    clearActiveProofRunForStage(*gState, true);
+    clearActiveProofRunForStage(*gState);
   }
   resetFermentationEventState(*gState);
   // A rating for whatever was pending before this bake was chosen isn't useful feedback this

@@ -89,7 +89,7 @@ void advanceOutcomeQueue(AppState& state);
 void clearAllPendingOutcomes(AppState& state);
 void startNewProof(AppState& state);
 void updateProofStateFromRise(AppState& state);
-void clearActiveProofRunForStage(AppState& state, bool clearEmptyCalibration);
+void clearActiveProofRunForStage(AppState& state);
 bool stageChangeNeedsEmptyReset(const String& previousProfile,
                                 const String& previousStage,
                                 const String& nextProfile,
