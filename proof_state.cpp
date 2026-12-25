@@ -653,6 +653,7 @@ String phoneAlertText(const AppState& state) {
 }
 
 String currentStepTitle(const AppState& state) {
+  if (state.proofState == ProofState::Finished) return "Proof finished";
   if (state.recipeConfigured && !proofHasStartingHeight(state) && proofTemperatureRequiredAndMissing(state)) return "Restore temperature reading";
   if (!state.recipeConfigured) return "Choose Your Bake";
   if (state.awaitingFinalProofStart) return "Bulk proof complete";
@@ -662,7 +663,6 @@ String currentStepTitle(const AppState& state) {
   const ActiveFermentationEventStatus eventStatus = currentFermentationEvent(state);
   if (eventStatus.exists && eventStatus.due) return eventStatus.event.title;
   if (state.proofState == ProofState::TargetReached) return "Target reached";
-  if (state.proofState == ProofState::Finished) return "Proof finished";
   return "Monitor proof";
 }
 
@@ -670,10 +670,7 @@ String currentStepInstruction(const AppState& state) {
   if (state.recipeConfigured && !proofHasStartingHeight(state) && proofTemperatureRequiredAndMissing(state)) {
     return "Sourdough Journey Bulk requires a working temperature sensor and a current reading. Check the sensor before starting, or choose another bake.";
   }
-  // Checked before the "choose a bake" branch below: a just-finished proof clears
-  // recipeConfigured so Current Step reads "Choose Your Bake" again, but the dough from
-  // that finished proof may still need a physical next step (shape, refrigerate, bake). Show
-  // that instead of jumping straight to "choose a bake" and losing it.
+  // Preserve the finished dough's physical next steps until the user starts a new proof.
   if (state.proofState == ProofState::Finished) {
     RecipePreset preset;
     if (loadSelectedPreset(state, preset) && preset.untrackedFinalNote != nullptr) {
@@ -774,13 +771,9 @@ String currentStepInstruction(const AppState& state) {
 }
 
 String upcomingStepText(const AppState& state) {
+  if (state.proofState == ProofState::Finished) return "Select Start New Proof when you are ready for another bake.";
   if (state.recipeConfigured && !proofHasStartingHeight(state) && proofTemperatureRequiredAndMissing(state)) return "Restore temperature before starting or choose another bake.";
-  // recipeConfigured is checked first so a just-finished proof (which clears it) surfaces
-  // "choose your bake" here as the real next step, alongside the Choose Your Bake button.
-  // The Bulk-to-Final continuation keeps recipeConfigured true throughout, so it still falls
-  // through to the Finished check below and shows no stale next-step text.
   if (!state.recipeConfigured) return nextMilestoneText(state);
-  if (state.proofState == ProofState::Finished) return "";
   if (proofDistanceReadingStale(state)) {
     return state.pendingEventActive ? "Wait a few seconds, then press Complete Step."
                                      : "Wait for stable live distance readings.";

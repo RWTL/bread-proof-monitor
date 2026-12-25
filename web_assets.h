@@ -732,12 +732,12 @@ function updateNextAction(data) {
   document.querySelectorAll('button.recommended').forEach((item) => item.classList.remove('recommended'));
   let action = null;
   let prompt = 'Keep the lid in place while the dough rises. Pause monitoring before lifting it.';
-  if (data.showProfilePicker) {
+  if (data.proofState === 'finished') {
+    action = 'resetProofButton';
+    prompt = 'This proof is finished. When you are ready for another bake, select Start New Proof.';
+  } else if (data.showProfilePicker) {
     action = 'chooseProfileButton';
     prompt = 'Start by choosing the bake and proof stage you want to monitor.';
-  } else if (data.proofState === 'finished') {
-    action = 'resetProofButton';
-    prompt = 'This proof is finished. When you are ready for another bake, start a new proof.';
   } else if (data.canResume) {
     action = 'resumeButton';
     prompt = 'Replace the lid in its normal position, then resume monitoring.';
