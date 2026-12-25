@@ -643,13 +643,16 @@ function updateJourneyTargetUi() {
   const journey = document.getElementById('profileSelect').value === 'Sourdough Journey Bulk';
   const data = latestTemperatureData;
   const available = !!(data && data.temperatureAvailable);
+  const automatic = journey && !!(data && data.doughProbeEnabled);
+  document.getElementById('targetInputWrap').hidden = automatic;
+  document.getElementById('targetInput').disabled = automatic;
   setText('targetInputLabel', journey ? 'Reference target at 75°F (%)' : 'Target Rise (%)');
   document.getElementById('setBakeButton').disabled = journey && !available;
   const warning = 'Sourdough Journey Bulk requires a working temperature sensor and a current reading. Check the sensor or choose another bake.';
   setText('journeyTargetHelp', !journey ? '' : !available ? warning :
-    'Current calculated target: ' + Math.round(Math.min(200, Math.max(5, data.journeyGuideTarget + Number(document.getElementById('targetInput').value) - 50))) +
-    (data && data.doughProbeEnabled
-      ? '%. Uses measured dough temperature. Editing the reference shifts the full temperature table.'
+    (automatic ? 'Automatic target: ' : 'Current calculated target: ') + Math.round(Math.min(200, Math.max(5, data.journeyGuideTarget + (automatic ? 0 : Number(document.getElementById('targetInput').value) - 50)))) +
+    (automatic
+      ? '%. Calculated from measured dough temperature using the Sourdough Journey guide. No manual target is needed.'
       : '%. Uses smoothed air temperature; confirm it represents the dough. Editing the reference shifts the full temperature table.'));
   setText('temperatureWarning', data && data.temperatureWarning ? (data.usingLastTemperature
     ? 'Temperature reading failed. Monitoring continues using the last valid temperature. Check the temperature sensor.'

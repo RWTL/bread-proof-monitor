@@ -60,6 +60,8 @@ public:
         # Also execute the production availability guard to cover probe-only operation and staleness.
         proof = (ROOT / 'proof_state.cpp').read_text()
         program += proof[proof.index('bool proofTemperatureAvailable('):proof.index('\nbool proofTemperatureRequiredAndMissing')]
+        program += '\nfloat scalingTemperature(const AppState& state) { return state.scalingTemperatureF; }\n'
+        program += proof[proof.index('float sourdoughJourneyTargetRisePercent('):proof.index('\n// The live, temperature-adjusted')]
         program += r'''
 bool near(float a, float b) { return std::fabs(a - b) < 0.001f; }
 int main() {
@@ -113,6 +115,23 @@ int main() {
   airC = NAN;
   readSensors(state);
   assert(!proofTemperatureAvailable(state));
+  state.hasTemperatureReading = true;
+  state.temperatureF = state.scalingTemperatureF = 71.4f;
+  state.doughProbeEnabled = true;
+  for (float reference : {30.0f, 50.0f, 90.0f}) {
+    state.targetRisePercent = reference;
+    assert(near(sourdoughJourneyTargetRisePercent(state), 68.0f));
+  }
+  state.scalingTemperatureF = 75;
+  assert(near(sourdoughJourneyTargetRisePercent(state), 50));
+  state.scalingTemperatureF = 64;
+  assert(near(sourdoughJourneyTargetRisePercent(state), 100));
+  state.scalingTemperatureF = 81;
+  assert(near(sourdoughJourneyTargetRisePercent(state), 30));
+  state.doughProbeEnabled = false;
+  state.scalingTemperatureF = 75;
+  state.targetRisePercent = 60;
+  assert(near(sourdoughJourneyTargetRisePercent(state), 60));
 }
 '''
         with tempfile.TemporaryDirectory() as tmp:

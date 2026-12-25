@@ -72,6 +72,8 @@ Open **Dough temperature probe** on the dashboard and check **Use dough probe fo
 
 Readings are sampled on the existing two-second sensor cycle and appear on the dashboard's 15-second refresh. Allow a few seconds after enabling or reconnecting. Accepted probe temperatures are −10°C to 60°C; disconnects, CRC errors, and the 85°C power-on value are rejected. A missing enabled probe displays a warning and never silently falls back to air. After a valid probe reading, profiles retain that last temperature during a failure; Sourdough Journey blocks new monitoring starts until a current reading returns. Switching sources clears the previous source's retained temperature.
 
+With the dough probe enabled, Sourdough Journey Bulk calculates its rise target directly from the guide's temperature table. The dashboard shows the automatic target and hides the reference-target input. Manual and learned reference adjustments do not affect this profile in probe mode; air-temperature mode retains those adjustments.
+
 ### Optional: Rev A Carrier PCB
 
 If you'd rather not hand-wire and hot-glue sensors into a lid, a custom carrier PCB is available as a drop-in alternative to the wiring table above — plug-in sockets for the ELEGOO EL-SM-012, ALAMSCN VL53L0X-V2, and HiLetgo GY-SHT31-D modules replace the loose wiring entirely. It's entirely optional; the software doesn't know or care which mounting approach you used. Its [KiCad files and manufacturing package](hardware/kicad/rev-a/README.md) are included — see the [hardware guide](guides/hardware.md) for ordering and assembly steps. The lid and enclosure design is still in progress, so even with the PCB you'll still need your own way to mount it.

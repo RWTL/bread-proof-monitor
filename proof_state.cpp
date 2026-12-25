@@ -124,8 +124,8 @@ float temperatureRiseScale(const AppState& state) {
 
 // The Sourdough Journey Dough Temping Guide's bulk-fermentation targets. Temperatures between
 // the published whole-degree rows are linearly interpolated; readings beyond the table use its
-// nearest endpoint. The profile's editable/learned 75F target is retained as an offset, so the
-// shipped profile follows the table exactly while outcome feedback can still tune it locally.
+// nearest endpoint. Probe mode follows the guide directly. Air mode retains the editable/learned
+// 75F target as an offset for local calibration.
 float sourdoughJourneyTargetRisePercent(const AppState& state) {
   if (!state.hasTemperatureReading || !isfinite(state.temperatureF)) return NAN;
 
@@ -156,7 +156,8 @@ float sourdoughJourneyTargetRisePercent(const AppState& state) {
     }
   }
 
-  const float adjustedTarget = guideTarget + (state.targetRisePercent - kShippedTargetAt75F);
+  const float adjustedTarget = guideTarget +
+      (state.doughProbeEnabled ? 0.0f : state.targetRisePercent - kShippedTargetAt75F);
   if (adjustedTarget < 5.0f) return 5.0f;
   if (adjustedTarget > 200.0f) return 200.0f;
   return adjustedTarget;

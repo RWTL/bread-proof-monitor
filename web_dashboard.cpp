@@ -391,7 +391,7 @@ String dashboardPage(const AppState& state) {
             <option value="Final">Final rise</option>
           </select>
         </label>
-        <label><span id="targetInputLabel">Target Rise (%)</span>
+        <label id="targetInputWrap"><span id="targetInputLabel">Target Rise (%)</span>
           <input id="targetInput" oninput="updateJourneyTargetUi()" type="number" min="10" max="200" value=")rawliteral";
 
   html += String(state.targetRisePercent, 0);
