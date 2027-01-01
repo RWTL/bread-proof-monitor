@@ -108,7 +108,7 @@ Sign-in uses HTTP Digest authentication. The dashboard still uses HTTP, so use i
 
 ## Using the Monitor
 
-Choose a profile and apply its target. Review the displayed empty-container setpoint and choose **Keep Current Setpoint** if the container and monitor position are unchanged (including when dough is already added). To capture a new setpoint, place the empty container and lid in their normal positions and press **Set New Empty Setup** (or **Set Empty Setup** on first use). Add the dough, let the lid settle, then press **Set Starting Dough Height**.
+Choose a profile and apply its target. Review the displayed empty-container setpoint and choose **Keep Empty Height** if the container and monitor position are unchanged (including when dough is already added). To capture a new setpoint, place the empty container and lid in their normal positions and press **Reset Empty Height** (or **Set Empty Height** on first use). Add the dough, let the lid settle, then press **Set Starting Dough Height**.
 
 The dashboard shows the rise, time, and next step. When a fold is due:
 

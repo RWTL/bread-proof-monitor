@@ -480,9 +480,25 @@ let currentProfile = BOOT.profile || 'Custom';
 let currentStage = BOOT.stage || 'Bulk';
 let setEmptySavedUntil = 0;
 let acceptedEmptySetpoint = null;
+try {
+  const saved = sessionStorage.getItem('acceptedEmptyHeight');
+  if (saved !== null && Number(saved) > 0) acceptedEmptySetpoint = Number(saved);
+} catch (_) {
+  // Keep controls usable when browser storage is unavailable.
+}
+
+function acceptEmptySetpoint(value) {
+  acceptedEmptySetpoint = value;
+  try {
+    if (value === null) sessionStorage.removeItem('acceptedEmptyHeight');
+    else sessionStorage.setItem('acceptedEmptyHeight', String(value));
+  } catch (_) {
+    // The choice still applies for this page when storage is unavailable.
+  }
+}
 
 function keepEmptySetpoint() {
-  acceptedEmptySetpoint = Number(document.getElementById("keepEmptyButton").dataset.setpoint);
+  acceptEmptySetpoint(Number(document.getElementById("keepEmptyButton").dataset.setpoint));
   updateLiveData();
 }
 let setStartSavedUntil = 0;
@@ -516,17 +532,17 @@ function updateSetEmptyUi(data) {
   const feedback = document.getElementById('setEmptyFeedback');
   if (!button || !feedback) return;
 
-  if (data.hasEmptySetup && Date.now() < setEmptySavedUntil) acceptedEmptySetpoint = data.emptyDistance;
+  if (data.hasEmptySetup && Date.now() < setEmptySavedUntil) acceptEmptySetpoint(data.emptyDistance);
   const keepButton = document.getElementById('keepEmptyButton');
   if (keepButton) {
     keepButton.hidden = !data.hasEmptySetup || data.startingHeight > 0 || data.showProfilePicker;
     keepButton.disabled = !data.canSetEmpty;
     keepButton.dataset.setpoint = data.emptyDistance;
-    keepButton.textContent = acceptedEmptySetpoint === data.emptyDistance ? 'Current Setpoint Accepted' : 'Keep Current Setpoint';
+    keepButton.textContent = acceptedEmptySetpoint === data.emptyDistance ? 'Empty Height Accepted' : 'Keep Empty Height';
   }
   setText('emptySetpointValue', data.hasEmptySetup
-    ? 'Current empty-container setpoint: ' + Number(data.emptyDistance).toFixed(1) + ' mm (sensor distance).'
-    : 'No empty-container setpoint saved.');
+    ? 'Saved empty-container height reference: ' + Number(data.emptyDistance).toFixed(1) + ' mm (sensor distance).'
+    : 'No empty-container height reference saved.');
   const now = Date.now();
   const showSaved = data.hasEmptySetup && now < setEmptySavedUntil;
 
@@ -540,13 +556,13 @@ function updateSetEmptyUi(data) {
     return;
   }
 
-  button.textContent = data.hasEmptySetup ? 'Set New Empty Setup' : 'Set Empty Setup';
+  button.textContent = data.hasEmptySetup ? 'Reset Empty Height' : 'Set Empty Height';
   feedback.classList.remove('success');
 
   if (data.canSetEmpty) {
     button.classList.add('ready');
     if (data.hasEmptySetup) {
-      feedback.textContent = 'Keep the current setpoint if the container and monitor position are unchanged, even if dough is already added. To set a new one, empty the container and replace the lid first.';
+      feedback.textContent = 'Keep the saved empty height if the container and monitor position are unchanged, even if dough is already added. To set a new one, empty the container and replace the lid first.';
     } else {
       feedback.textContent = 'Ready to capture the empty setup before measuring dough rise.';
     }
@@ -765,7 +781,7 @@ function updateNextAction(data) {
     prompt = action ? 'With the container empty and the lid in place, save the empty setup.' : 'Wait for a live distance reading before saving the empty setup.';
   } else if (!(data.startingHeight > 0) && acceptedEmptySetpoint !== data.emptyDistance) {
     action = 'keepEmptyButton';
-    prompt = 'Review the saved empty-container setpoint. Keep it for the same setup, or empty the container and set a new one.';
+    prompt = 'Review the saved empty height. Choose Keep Empty Height for the same setup, or empty the container and choose Reset Empty Height.';
   } else if (!(data.startingHeight > 0)) {
     if (data.canSetStart) action = 'setStartButton';
     prompt = data.temperatureWarning ? 'Check the temperature sensor before starting this proof.'
@@ -885,7 +901,7 @@ function openProfilePicker() {
 }
 
 function applyProfileTarget() {
-  acceptedEmptySetpoint = null;
+  acceptEmptySetpoint(null);
   const profile = document.getElementById('profileSelect').value;
   const stage = document.getElementById('stageSelect').value;
   const target = document.getElementById('targetInput').value;
@@ -908,10 +924,10 @@ function sendAction(path) {
     .then(handleResponse)
     .then(() => {
       if (path === '/set-empty') {
-        acceptedEmptySetpoint = null;
+        acceptEmptySetpoint(null);
         setEmptySavedUntil = Date.now() + 4000;
       }
-      if (path === '/reset-proof' || path === '/finish-proof') acceptedEmptySetpoint = null;
+      if (path === '/reset-proof' || path === '/finish-proof') acceptEmptySetpoint(null);
       if (path === '/set-start') {
         setStartSavedUntil = Date.now() + 4000;
       }

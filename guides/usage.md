@@ -6,13 +6,13 @@
 
 Apply a profile first. Calibrate with the sensor, container, and lid positioned exactly as they will be during monitoring:
 
-1. With the container empty, press **Set Empty Setup**.
+1. With the container empty, press **Set Empty Height**.
 2. Add the dough, smooth the top, and replace the lid.
 3. Let it settle, then press **Set Starting Dough Height**.
 
 The monitor takes five valid distance samples for calibration and uses their median. If it cannot capture a reading, check the sensor and setup, then try again. Complete any preparation steps from the linked recipe before starting the monitored stage.
 
-Changing to a different profile clears the active run and empty calibration, even when both recipes use the Bulk stage. Starting another proof with **Start New Proof** keeps the current profile, stage, target, and empty calibration. Set a fresh empty calibration yourself if the container or sensor position has changed.
+Changing to a different profile clears the active run, even when both recipes use the Bulk stage, and preserves the saved empty calibration for review and reuse. Starting another proof with **Start New Proof** keeps the current profile, stage, target, and empty calibration. Choose **Keep Empty Height** if the container and monitor position are unchanged, even if dough is already added. This choice survives a refresh in the same browser tab. If the setup has changed, empty the container, replace the lid, and choose **Reset Empty Height**. Capture a fresh starting dough height for every new proof.
 
 ## Reading the Dashboard
 

@@ -408,8 +408,8 @@ String dashboardPage(const AppState& state) {
       <h2 id="setupHeading">Container &amp; starting height</h2>
       <div class="hint" id="emptySetpointValue" role="status"></div>
       <div class="actions">
-      <button id="keepEmptyButton" class="secondary" hidden onclick="keepEmptySetpoint()">Keep Current Setpoint</button>
-      <button id="setEmptyButton" class="secondary" onclick="sendAction('/set-empty')">Set Empty Setup</button>
+      <button id="keepEmptyButton" class="secondary" hidden onclick="keepEmptySetpoint()">Keep Empty Height</button>
+      <button id="setEmptyButton" class="secondary" onclick="sendAction('/set-empty')">Set Empty Height</button>
       <button id="setStartButton" onclick="sendAction('/set-start')">Set Starting Dough Height</button>
       </div>
       <div class="action-feedback" id="setEmptyFeedback">Set this before measuring dough rise in a new setup.</div>
